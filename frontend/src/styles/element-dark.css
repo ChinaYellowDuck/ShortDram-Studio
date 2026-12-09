@@ -1,0 +1,177 @@
+/**
+ * Element Plus 深色主题覆盖 —— 让组件库完全融入 Dark Studio UI，
+ * 禁止出现默认亮蓝/白底的普通后台管理系统观感。
+ */
+html.dark {
+  color-scheme: dark;
+
+  /* 主色 */
+  --el-color-primary: #7c5cff;
+  --el-color-primary-light-3: #9a80ff;
+  --el-color-primary-light-5: #b3a0ff;
+  --el-color-primary-light-7: #cbc0ff;
+  --el-color-primary-light-8: #d8d0ff;
+  --el-color-primary-light-9: #e5e0ff;
+  --el-color-primary-dark-2: #6a48f0;
+
+  --el-color-success: #34d399;
+  --el-color-warning: #fbbf24;
+  --el-color-danger: #f87171;
+  --el-color-error: #f87171;
+  --el-color-info: #60a5fa;
+
+  /* 背景 */
+  --el-bg-color: #12151d;
+  --el-bg-color-page: #0b0d12;
+  --el-bg-color-overlay: #171b25;
+  --el-fill-color: #1d222e;
+  --el-fill-color-light: #171b25;
+  --el-fill-color-lighter: #141821;
+  --el-fill-color-dark: #232936;
+  --el-fill-color-darker: #2b3242;
+  --el-fill-color-blank: #0f1218;
+  --el-mask-color: rgba(5, 6, 10, 0.78);
+
+  /* 文本 */
+  --el-text-color-primary: #eef1f7;
+  --el-text-color-regular: #a7b0c0;
+  --el-text-color-secondary: #6d7789;
+  --el-text-color-placeholder: #4a5262;
+  --el-text-color-disabled: #3d4453;
+
+  /* 描边 */
+  --el-border-color: rgba(255, 255, 255, 0.1);
+  --el-border-color-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
+  --el-border-color-dark: rgba(255, 255, 255, 0.16);
+  --el-border-color-darker: rgba(255, 255, 255, 0.22);
+
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-font-family: var(--sd-font-sans);
+  --el-box-shadow: var(--sd-shadow-md);
+  --el-box-shadow-light: var(--sd-shadow-sm);
+  --el-box-shadow-lighter: var(--sd-shadow-sm);
+  --el-box-shadow-dark: var(--sd-shadow-lg);
+}
+
+/* ---- 卡片 ---- */
+html.dark .el-card {
+  --el-card-bg-color: var(--sd-bg-panel);
+  --el-card-border-color: var(--sd-border-subtle);
+  border-radius: var(--sd-radius-lg);
+}
+
+/* ---- 输入类控件 ---- */
+html.dark .el-input__wrapper,
+html.dark .el-textarea__inner,
+html.dark .el-select__wrapper {
+  background-color: var(--sd-bg-panel-raised);
+  box-shadow: 0 0 0 1px var(--sd-border-default) inset;
+  border-radius: var(--sd-radius-sm);
+}
+
+html.dark .el-input__wrapper:hover,
+html.dark .el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--sd-border-strong) inset;
+}
+
+html.dark .el-input__wrapper.is-focus,
+html.dark .el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--sd-primary) inset;
+}
+
+/* ---- 按钮 ---- */
+html.dark .el-button {
+  border-radius: var(--sd-radius-sm);
+  font-weight: 500;
+}
+
+html.dark .el-button--default {
+  background-color: var(--sd-bg-elevated);
+  border-color: var(--sd-border-default);
+  color: var(--sd-text-primary);
+}
+
+html.dark .el-button--default:hover {
+  background-color: var(--sd-bg-hover);
+  border-color: var(--sd-border-strong);
+  color: var(--sd-text-primary);
+}
+
+html.dark .el-button--primary {
+  background-color: var(--sd-primary);
+  border-color: var(--sd-primary);
+}
+
+html.dark .el-button--primary:hover {
+  background-color: var(--sd-primary-hover);
+  border-color: var(--sd-primary-hover);
+}
+
+/* ---- 弹层 ---- */
+html.dark .el-dialog,
+html.dark .el-drawer {
+  background-color: var(--sd-bg-panel);
+  border: 1px solid var(--sd-border-subtle);
+  border-radius: var(--sd-radius-lg);
+}
+
+html.dark .el-dialog__header,
+html.dark .el-drawer__header {
+  border-bottom: 1px solid var(--sd-border-subtle);
+  margin-right: 0;
+  padding-bottom: var(--sd-space-4);
+  color: var(--sd-text-primary);
+}
+
+html.dark .el-popper.is-light,
+html.dark .el-dropdown__popper,
+html.dark .el-select__popper {
+  background-color: var(--sd-bg-elevated);
+  border: 1px solid var(--sd-border-default);
+}
+
+html.dark .el-dropdown-menu {
+  background-color: transparent;
+}
+
+html.dark .el-dropdown-menu__item:not(.is-disabled):hover {
+  background-color: var(--sd-bg-hover);
+  color: var(--sd-text-primary);
+}
+
+/* ---- 表单 ---- */
+html.dark .el-form-item__label {
+  color: var(--sd-text-secondary);
+  font-weight: 500;
+}
+
+/* ---- 标签 ---- */
+html.dark .el-tag {
+  border-radius: var(--sd-radius-full);
+  border-width: 1px;
+}
+
+/* ---- 空状态 ---- */
+html.dark .el-empty__description p {
+  color: var(--sd-text-tertiary);
+}
+
+/* ---- 消息提示 ---- */
+html.dark .el-message {
+  background-color: var(--sd-bg-elevated);
+  border: 1px solid var(--sd-border-default);
+}
+
+/* ---- 滚动条（全局深色细滚动条）---- */
+.el-scrollbar__thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* ---- 开关 ---- */
+html.dark .el-switch.is-checked .el-switch__core {
+  background-color: var(--sd-primary);
+  border-color: var(--sd-primary);
+}

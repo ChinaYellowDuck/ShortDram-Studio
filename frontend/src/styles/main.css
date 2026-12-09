@@ -1,0 +1,120 @@
+/** 全局基础样式与通用工具类。 */
+@import './tokens.css';
+@import './element-dark.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--sd-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sd-text-primary);
+  background-color: var(--sd-bg-root);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sd-text-primary);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--sd-primary-hover);
+  text-decoration: none;
+  transition: color var(--sd-duration-fast) var(--sd-ease);
+}
+
+a:hover {
+  color: var(--sd-accent);
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ---- 深色细滚动条 ---- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--sd-radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ---- 通用工具类 ---- */
+.sd-panel {
+  background-color: var(--sd-bg-panel);
+  border: 1px solid var(--sd-border-subtle);
+  border-radius: var(--sd-radius-lg);
+}
+
+.sd-text-secondary {
+  color: var(--sd-text-secondary);
+}
+
+.sd-text-tertiary {
+  color: var(--sd-text-tertiary);
+}
+
+.sd-mono {
+  font-family: var(--sd-font-mono);
+}
+
+/* 品牌渐变文字（用于标题强调） */
+.sd-gradient-text {
+  background: linear-gradient(120deg, var(--sd-primary) 0%, var(--sd-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 焦点可见性（可访问性） */
+:focus-visible {
+  outline: 2px solid var(--sd-primary);
+  outline-offset: 2px;
+}
+
+/* ---- 路由过渡 ---- */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity var(--sd-duration-base) var(--sd-ease);
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}

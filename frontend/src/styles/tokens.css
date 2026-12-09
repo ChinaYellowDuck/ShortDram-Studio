@@ -1,0 +1,87 @@
+/**
+ * ShortDram Studio — Dark Studio UI 设计令牌
+ * 1:1 对齐 LibTV 专业创作工具气质：深炭黑底 + 低饱和面板 + 紫青双主色。
+ */
+:root {
+  /* ---- 层次背景 ---- */
+  --sd-bg-root: #07080c;
+  --sd-bg-canvas: #0b0d12;
+  --sd-bg-panel: #12151d;
+  --sd-bg-panel-raised: #171b25;
+  --sd-bg-elevated: #1d222e;
+  --sd-bg-hover: #232936;
+  --sd-bg-active: #2b3242;
+  --sd-bg-overlay: rgba(5, 6, 10, 0.74);
+
+  /* ---- 描边 ---- */
+  --sd-border-subtle: rgba(255, 255, 255, 0.06);
+  --sd-border-default: rgba(255, 255, 255, 0.1);
+  --sd-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* ---- 文本 ---- */
+  --sd-text-primary: #eef1f7;
+  --sd-text-secondary: #a7b0c0;
+  --sd-text-tertiary: #6d7789;
+  --sd-text-disabled: #4a5262;
+  --sd-text-inverse: #0b0d12;
+
+  /* ---- 品牌主色 ---- */
+  --sd-primary: #7c5cff;
+  --sd-primary-hover: #8f74ff;
+  --sd-primary-active: #6a48f0;
+  --sd-primary-soft: rgba(124, 92, 255, 0.16);
+  --sd-accent: #3ddbd9;
+  --sd-accent-soft: rgba(61, 219, 217, 0.14);
+
+  /* ---- 语义色 ---- */
+  --sd-success: #34d399;
+  --sd-warning: #fbbf24;
+  --sd-danger: #f87171;
+  --sd-info: #60a5fa;
+
+  /* ---- 节点类型色编码（1:1 对齐 LibTV 端口色）---- */
+  --sd-node-text: #60a5fa;
+  --sd-node-image: #34d399;
+  --sd-node-video: #f472b6;
+  --sd-node-audio: #fbbf24;
+  --sd-node-script: #a78bfa;
+  --sd-node-group: #64748b;
+
+  /* ---- 圆角 ---- */
+  --sd-radius-sm: 6px;
+  --sd-radius-md: 10px;
+  --sd-radius-lg: 14px;
+  --sd-radius-xl: 20px;
+  --sd-radius-full: 999px;
+
+  /* ---- 阴影 ---- */
+  --sd-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --sd-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --sd-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --sd-shadow-glow: 0 0 0 1px rgba(124, 92, 255, 0.5), 0 0 24px rgba(124, 92, 255, 0.28);
+
+  /* ---- 字体 ---- */
+  --sd-font-sans: 'Inter', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui,
+    -apple-system, sans-serif;
+  --sd-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+
+  /* ---- 间距 ---- */
+  --sd-space-1: 4px;
+  --sd-space-2: 8px;
+  --sd-space-3: 12px;
+  --sd-space-4: 16px;
+  --sd-space-5: 20px;
+  --sd-space-6: 24px;
+  --sd-space-8: 32px;
+
+  /* ---- 动画 ---- */
+  --sd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --sd-duration-fast: 120ms;
+  --sd-duration-base: 200ms;
+  --sd-duration-slow: 320ms;
+
+  /* ---- 布局尺寸 ---- */
+  --sd-topbar-height: 52px;
+  --sd-sidebar-width: 60px;
+  --sd-drawer-width: 340px;
+}
