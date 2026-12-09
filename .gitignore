@@ -53,8 +53,11 @@ desktop.ini
 # Data files
 data/
 uploads/
+*.db
 *.sqlite
 *.sqlite3
+.ruff_cache/
+.claude/
 
 # AI model files
 /models/
