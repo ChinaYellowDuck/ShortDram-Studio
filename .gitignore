@@ -54,6 +54,8 @@ desktop.ini
 data/
 uploads/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 .ruff_cache/
@@ -77,6 +79,8 @@ temp/
 *.tmp
 *.bak
 *.cache
+.build-tmp/
+.npm-cache/
 
 # Docker
 docker-compose.override.yml
