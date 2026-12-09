@@ -6,7 +6,7 @@
 
 ## Milestone 1 — 全新前后端骨架与核心数据底座
 
-### [ ] M1-1：后端骨架、配置、安全、存储与数据库迁移
+### [x] M1-1：后端骨架、配置、安全、存储与数据库迁移
 - **目标**：搭建干净的 FastAPI + SQLAlchemy 2 + Alembic 后端底盘。
 - **交付物**：
   - `backend/pyproject.toml`（FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, httpx, cryptography, loguru, pytest, ruff）与 `backend/.env.example`。
@@ -16,12 +16,12 @@
   - `backend/app/models/` 定义全部 8 张核心表（`projects`、`canvas_nodes`、`canvas_edges`、`node_takes`、`assets`、`provider_configs`、`workflow_templates`、`jobs`）及 Alembic 初始迁移 `0001_initial_v1_schema.py`。
 - **验收标准**：`alembic upgrade head` & `downgrade base` 可逆；`ruff check` 0 告警；`pytest` 覆盖安全加密、StorageService、UnitOfWork 与健康检查。
 
-### [ ] M1-2：项目管理 + 多模态模型配置 + 资产库 CRUD API
+### [x] M1-2：项目管理 + 多模态模型配置 + 资产库 CRUD API
 - **目标**：完成 `projects`、`provider_configs`、`assets` 的完整 Service 与 `/api/v1` 路由（含文件上传接口 `POST /api/v1/assets/upload`）。
 - **交付物**：对应 `schemas/`、`services/`、`api/v1/` 及 API 测试；`provider_configs` 支持 `text/image/video/audio` 四类模型及内置 `mock` 供应商，API Key 加密落盘且响应脱敏。
 - **验收标准**：`pytest` 全绿、`ruff check` 0 告警。
 
-### [ ] M1-3：前端深色工作台骨架与项目大厅
+### [x] M1-3：前端深色工作台骨架与项目大厅
 - **目标**：从零初始化 Vue 3.5 + TypeScript + Vite 7 + Element Plus（Dark 主题）+ Pinia + Vue Router 4 + `@vue-flow/core` 前端工程。
 - **交付物**：
   - `frontend/package.json`、`vite.config.ts`（含 `/api` 与 `/media` 代理及 Windows `watch.ignored` 临时文件排除）、深色 Studio 全局主题样式。
