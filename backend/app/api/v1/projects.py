@@ -67,12 +67,8 @@ def update_project(
     return ProjectRead.model_validate(project)
 
 
-@router.put("/{project_id}/viewport", response_model=ProjectRead, summary="保存画布视口")
-def update_viewport(
-    project_id: str, payload: Viewport, db: Session = Depends(get_session)
-) -> ProjectRead:
-    project = ProjectService(db).update_viewport(project_id, payload.model_dump())
-    return ProjectRead.model_validate(project)
+# 说明：`PUT /projects/{id}/viewport` 由画布路由（api/v1/canvas.py）提供，
+# 避免两处重复定义同一路径造成 OpenAPI Operation ID 冲突。
 
 
 @router.delete("/{project_id}", response_model=MessageResponse, summary="删除项目")
