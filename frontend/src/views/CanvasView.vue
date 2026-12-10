@@ -3,21 +3,24 @@
  * 画布主工作区。
  *
  * 本视图只负责「页面骨架与组件编排」：
- * - CanvasTopBar：返回 / 撤销重做 / 抽屉开关
+ * - CanvasTopBar：返回 / 撤销重做 / 模板库 / 抽屉开关
  * - NodePalette：左侧节点工具栏
  * - InfiniteCanvas：Vue Flow 无限画布引擎
  * - PropertyDrawer：右侧属性 / Takes / AI 导演抽屉
+ * - TemplateLibraryDialog：模板库
  *
  * 全部画布状态与后端同步都在 stores/canvas.ts，交互细节见各子组件。
  */
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import templatesApi from '@/api/templates'
 import CanvasTopBar from '@/components/canvas/CanvasTopBar.vue'
 import InfiniteCanvas from '@/components/canvas/InfiniteCanvas.vue'
 import NodePalette from '@/components/canvas/NodePalette.vue'
 import PropertyDrawer from '@/components/canvas/PropertyDrawer.vue'
+import TemplateLibraryDialog from '@/components/canvas/TemplateLibraryDialog.vue'
 import { useCanvasStore } from '@/stores/canvas'
 import type { NodeType } from '@/types/canvas'
 
@@ -29,6 +32,7 @@ const store = useCanvasStore()
 const drawerOpen = ref(true)
 const loadError = ref<string | null>(null)
 const canvasRef = ref<InstanceType<typeof InfiniteCanvas> | null>(null)
+const templateDialogOpen = ref(false)
 
 const hasSelection = computed(() => store.selectedNodeIds.length > 0)
 
@@ -53,6 +57,70 @@ async function onPaletteGroup() {
   if (group) ElMessage.success('已打组')
 }
 
+/** 把当前分组（优先）或整张画布保存为模板。 */
+async function saveAsTemplate() {
+  if (!store.projectId) return
+
+  const selectedGroup = store.selectedNodeIds
+    .map((id) => store.nodeMap.get(id))
+    .find((node) => node?.node_type === 'group')
+
+  let source: 'group' | 'canvas' = 'canvas'
+  let groupId: string | null = null
+
+  if (selectedGroup) {
+    source = 'group'
+    groupId = selectedGroup.id
+  } else if (store.nodes.length === 0) {
+    ElMessage.warning('画布为空，无法保存为模板')
+    return
+  }
+
+  let name = ''
+  try {
+    const result = await ElMessageBox.prompt(
+      source === 'group'
+        ? `将分组「${selectedGroup?.title}」内的节点保存为模板`
+        : '将整张画布保存为模板',
+      '保存为模板',
+      {
+        confirmButtonText: '保存',
+        cancelButtonText: '取消',
+        inputValue: source === 'group' ? `${selectedGroup?.title ?? '分组'}模板` : '我的工作流',
+        inputPlaceholder: '模板名称',
+      },
+    )
+    name = (result.value || '').trim()
+  } catch {
+    return
+  }
+  if (!name) {
+    ElMessage.warning('模板名称不能为空')
+    return
+  }
+
+  try {
+    const template = await templatesApi.saveFromProject(store.projectId, {
+      name,
+      source,
+      group_id: groupId,
+      category: 'custom',
+    })
+    const nodes = template.graph_snapshot.nodes?.length ?? 0
+    ElMessage.success(`已保存模板「${template.name}」（${nodes} 个节点）`)
+  } catch {
+    // 拦截器已提示
+  }
+}
+
+function onTemplateApplied() {
+  void store.refreshCanvas()
+}
+
+function onProjectCreated(projectId: string) {
+  void router.push({ name: 'canvas', params: { projectId } })
+}
+
 onMounted(async () => {
   try {
     await store.loadCanvas(props.projectId)
@@ -70,6 +138,8 @@ onMounted(async () => {
       @toggle-drawer="toggleDrawer"
       @undo="store.undo()"
       @redo="store.redo()"
+      @open-templates="templateDialogOpen = true"
+      @save-as-template="saveAsTemplate"
     />
 
     <div class="canvas-body">
@@ -120,6 +190,13 @@ onMounted(async () => {
     <div v-if="hasSelection" class="selection-hint">
       已选中 {{ store.selectedNodeIds.length }} 个节点
     </div>
+
+    <TemplateLibraryDialog
+      v-model="templateDialogOpen"
+      :project-id="store.projectId"
+      @applied="onTemplateApplied"
+      @created="onProjectCreated"
+    />
   </div>
 </template>
 

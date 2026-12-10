@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import StudioTopBar from '@/components/layout/StudioTopBar.vue'
 import ProjectCard from '@/components/project/ProjectCard.vue'
+import TemplateLibraryDialog from '@/components/canvas/TemplateLibraryDialog.vue'
 import { useProjectsStore } from '@/stores/projects'
 import type { ProjectListItem } from '@/types/project'
 
@@ -16,6 +17,7 @@ const creating = ref(false)
 const newProjectName = ref('')
 const createDialogVisible = ref(false)
 const submitting = ref(false)
+const templateDialogOpen = ref(false)
 
 const renameDialogVisible = ref(false)
 const renameTarget = ref<ProjectListItem | null>(null)
@@ -113,6 +115,12 @@ async function confirmRemove(project: ProjectListItem) {
 onMounted(() => {
   void store.fetchProjects().catch(() => undefined)
 })
+
+/** 模板新建项目后直接进入其画布。 */
+function onTemplateProjectCreated(projectId: string) {
+  void store.fetchProjects().catch(() => undefined)
+  void router.push({ name: 'canvas', params: { projectId } })
+}
 </script>
 
 <template>
@@ -134,6 +142,7 @@ onMounted(() => {
           <el-button type="primary" size="large" :loading="creating" @click="quickCreate">
             + 新建空白画布
           </el-button>
+          <el-button size="large" @click="templateDialogOpen = true">⊞ 从模板新建</el-button>
           <el-button size="large" @click="openCreateDialog">命名创建</el-button>
         </div>
       </section>
@@ -229,6 +238,12 @@ onMounted(() => {
         <el-button type="primary" :loading="submitting" @click="submitRename">保存</el-button>
       </template>
     </el-dialog>
+
+    <TemplateLibraryDialog
+      v-model="templateDialogOpen"
+      :project-id="null"
+      @created="onTemplateProjectCreated"
+    />
   </div>
 </template>
 

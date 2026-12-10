@@ -317,6 +317,16 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     await polling.cancel(`node:${nodeId}`)
   }
 
+  /** 采用某个 Take 作为节点的选中版本。 */
+  async function handleSelectTake(takeId: string) {
+    const node = store.currentNode ?? store.nodes.find((item) =>
+      (item.takes ?? []).some((take) => take.id === takeId),
+    )
+    if (!node) return
+    await store.selectTake(node.id, takeId)
+    ElMessage.success('已采用该版本')
+  }
+
   // -------------------------------------------------------------- 键盘
   useCanvasKeyboard({
     onDelete: () => void handleDelete(),
@@ -379,6 +389,7 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     handleExpandScript,
     progressFor,
     cancelRun,
+    handleSelectTake,
     zoomIn,
     zoomOut,
     fitView,

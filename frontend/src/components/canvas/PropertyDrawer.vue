@@ -6,6 +6,7 @@ import { useDrawerExecution } from '@/composables/useDrawerExecution'
 import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode } from '@/types/canvas'
 import { NODE_TYPE_LABELS, NODE_TYPE_COLORS } from '@/types/canvas'
+import CopilotPanel from './CopilotPanel.vue'
 import TakesPanel from './TakesPanel.vue'
 
 const store = useCanvasStore()
@@ -251,20 +252,7 @@ const statusLabels: Record<string, string> = {
       </template>
 
       <template v-else>
-        <div class="copilot-panel">
-          <p class="copilot-desc">
-            用自然语言让 AI 导演直接在画布上建节点、连线并运行。
-          </p>
-          <el-input
-            type="textarea"
-            :rows="3"
-            placeholder="例如：帮我做一个 4 镜头的悬疑反转短剧开场…"
-            disabled
-          />
-          <el-button type="primary" disabled style="margin-top: 10px; width: 100%">
-            发送指令（M4 交付）
-          </el-button>
-        </div>
+        <CopilotPanel />
       </template>
     </div>
   </div>

@@ -10,6 +10,8 @@ const emit = defineEmits<{
   toggleDrawer: []
   undo: []
   redo: []
+  openTemplates: []
+  saveAsTemplate: []
 }>()
 
 const store = useCanvasStore()
@@ -36,6 +38,13 @@ const shortId = computed(() => store.projectId?.slice(0, 8) ?? '')
       </button>
       <button class="ghost-btn" type="button" :disabled="!store.canRedo" title="重做（Ctrl+Y）" @click="emit('redo')">
         重做
+      </button>
+      <span class="divider" />
+      <button class="ghost-btn" type="button" title="打开模板库" @click="emit('openTemplates')">
+        ⊞ 模板库
+      </button>
+      <button class="ghost-btn" type="button" title="把当前选中分组/画布存为模板" @click="emit('saveAsTemplate')">
+        存为模板
       </button>
       <span class="divider" />
       <button

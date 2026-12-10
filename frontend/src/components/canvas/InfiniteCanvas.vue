@@ -45,6 +45,7 @@ const {
   handleExpandScript,
   progressFor,
   cancelRun,
+  handleSelectTake,
   zoomIn,
   zoomOut,
   fitView,
@@ -128,6 +129,7 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           @duplicate="handleDuplicate"
           @remove="handleRemoveNode"
           @run="handleRunNode"
+          @select-take="handleSelectTake"
         />
       </template>
       <template #node-audio="{ data }">
