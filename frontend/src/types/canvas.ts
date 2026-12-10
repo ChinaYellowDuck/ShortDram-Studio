@@ -79,6 +79,8 @@ export interface CanvasEdge {
 
 export interface CanvasSnapshot {
   project_id: string
+  project_name: string
+  viewport: Record<string, unknown>
   nodes: CanvasNode[]
   edges: CanvasEdge[]
 }
