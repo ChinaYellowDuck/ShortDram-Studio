@@ -1,12 +1,12 @@
-"""节点执行器：把画布节点真正「跑起来」。
+"""节点执行器基类与注册表。
 
-每个 Executor 的职责：
-1. 从画布图中收集自身输入（上游节点连线的输出 / 自身 config）；
-2. 调用对应类别的 Provider 产出内容；
-3. 把产物写入 `NodeTake`（多版抽卡），更新节点 output / status / selected_take_id。
+四个具体执行器（Text / Image / Audio / Script）分别位于
+`app.engine.executors.*`，此处保留：
+- `NodeExecutor` 基类（图输入聚合、Take 写入、状态回写）；
+- `EXECUTOR_CLASSES` 注册表与 `get_executor()` 工厂。
 
 约定：
-- Executor 不提交事务，由调用方（Job handler / Service）用 `unit_of_work` 统一提交；
+- Executor 不提交事务，由调用方（Job handler）统一提交；
 - 取消检查通过 `is_cancelled` 回调注入，长耗时步骤之间调用。
 """
 
@@ -18,11 +18,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.engine.dag import EdgeSpec  # noqa: F401  —— 复用端口契约常量
 from app.models import CanvasEdge, CanvasNode, NodeTake
-from app.providers.base import AudioResult, ImageResult, ScriptResult, TextResult
 from app.providers.registry import ProviderRegistry
-from app.services.exceptions import ValidationError
 
 #: 取消检查回调
 CancelCheck = Callable[[], bool]
@@ -38,7 +35,7 @@ def _never_cancelled() -> bool:
 
 
 class NodeExecutor:
-    """执行器基类。"""
+    """执行器基类：提供图输入聚合与产物写入能力。"""
 
     node_type: str = "base"
     media_type: str = "text"
@@ -99,7 +96,6 @@ class NodeExecutor:
             if script_text:
                 return script_text
 
-        # 优先取选中的 Take 文本
         take_text = self._selected_take_text(node)
         if take_text:
             return take_text
@@ -206,290 +202,13 @@ class NodeExecutor:
         raise NotImplementedError("子类必须实现 run()")
 
 
-# ================================================================ Text
-
-
-class TextExecutor(NodeExecutor):
-    """文本节点：调用 LLM 扩写/改写，或直出自身文本。"""
-
-    node_type = "text"
-    media_type = "text"
-
-    def run(
-        self,
-        node: CanvasNode,
-        *,
-        report: ProgressReport = _noop_report,
-        is_cancelled: CancelCheck = _never_cancelled,
-    ) -> dict[str, Any]:
-        config = node.config or {}
-        own_text = str(config.get("text") or config.get("prompt") or "").strip()
-        upstream = self.upstream_text(node).strip()
-        action = str(config.get("action") or "expand")
-        max_tokens = int(config.get("max_tokens") or 1024)
-
-        report(15, "收集上游文本")
-        base_prompt = "\n".join(part for part in (upstream, own_text) if part)
-
-        if not base_prompt:
-            raise ValidationError("文本节点为空：请填写文本内容或连接上游文本节点")
-
-        if is_cancelled():
-            return {}
-
-        report(35, "调用文本模型")
-        provider = self.registry.text_provider()
-
-        system_prompt = None
-        if action == "expand":
-            system_prompt = "你是专业的短剧编剧，请扩写并润色以下内容，保持画面感与节奏。"
-        elif action == "rewrite":
-            system_prompt = "请在不改变含义的前提下改写以下文本，使其更精炼有力。"
-        elif action == "translate":
-            system_prompt = "请把以下文本翻译为英文，保留影视台词的语感。"
-
-        result: TextResult = provider.complete(
-            base_prompt, system=system_prompt, max_tokens=max_tokens
-        )
-
-        if is_cancelled():
-            return {}
-
-        report(80, "写入生成结果")
-        take = self.add_take(
-            node,
-            media_type="text",
-            content_text=result.text,
-            meta={
-                "action": action,
-                "model": result.model,
-                "usage": result.usage,
-                "upstream_used": bool(upstream),
-            },
-        )
-        output = {
-            "text": result.text,
-            "take_id": take.id,
-            "model": result.model,
-        }
-        self.finalize_node(node, output)
-        report(100, "完成")
-        return output
-
-
-# ================================================================ Image
-
-
-class ImageExecutor(NodeExecutor):
-    """图片节点：聚合 prompt + 多张参考图后文生图/图生图。"""
-
-    node_type = "image"
-    media_type = "image"
-
-    def run(
-        self,
-        node: CanvasNode,
-        *,
-        report: ProgressReport = _noop_report,
-        is_cancelled: CancelCheck = _never_cancelled,
-    ) -> dict[str, Any]:
-        config = node.config or {}
-        own_prompt = str(config.get("prompt") or "").strip()
-        upstream = self.upstream_text(node).strip()
-
-        report(15, "聚合提示词与参考图")
-        prompt = "\n".join(part for part in (upstream, own_prompt) if part)
-        if not prompt:
-            raise ValidationError("图片节点缺少提示词：请填写 prompt 或连接上游文本节点")
-
-        reference_urls = self.upstream_media_urls(node, "image")
-        width = int(config.get("width") or 1024)
-        height = int(config.get("height") or 1024)
-        negative = config.get("negative_prompt")
-        seed = config.get("seed")
-
-        if is_cancelled():
-            return {}
-
-        report(40, "调用图片模型")
-        provider = self.registry.image_provider()
-        result: ImageResult = provider.generate_image(
-            prompt,
-            reference_urls=reference_urls,
-            width=width,
-            height=height,
-            negative_prompt=str(negative) if negative else None,
-            seed=int(seed) if seed is not None else None,
-        )
-
-        if is_cancelled():
-            return {}
-
-        report(85, "保存生成结果")
-        take = self.add_take(
-            node,
-            media_type="image",
-            file_url=result.file_url,
-            thumbnail_url=result.thumbnail_url,
-            meta={
-                "prompt": prompt,
-                "model": result.model,
-                "width": result.width,
-                "height": result.height,
-                "reference_count": len(reference_urls),
-                "reference_urls": reference_urls,
-            },
-        )
-        output = {
-            "image_url": result.file_url,
-            "take_id": take.id,
-            "width": result.width,
-            "height": result.height,
-            "model": result.model,
-        }
-        self.finalize_node(node, output)
-        report(100, "完成")
-        return output
-
-
-# ================================================================ Audio
-
-
-class AudioExecutor(NodeExecutor):
-    """音频节点：TTS 落盘并读取精确 duration_ms。"""
-
-    node_type = "audio"
-    media_type = "audio"
-
-    def run(
-        self,
-        node: CanvasNode,
-        *,
-        report: ProgressReport = _noop_report,
-        is_cancelled: CancelCheck = _never_cancelled,
-    ) -> dict[str, Any]:
-        config = node.config or {}
-        own_text = str(config.get("text") or "").strip()
-        upstream = self.upstream_text(node).strip()
-
-        report(15, "收集配音文本")
-        # 配音语义：节点自身的台词是「本镜头要念的词」，优先级高于上游分镜文本。
-        # 只有自身没写台词时才回退到上游（例如由文本节点驱动的旁白）。
-        script = (own_text or upstream).strip()
-        if not script:
-            raise ValidationError("音频节点缺少台词：请填写文本或连接上游文本/脚本节点")
-
-        voice = str(config.get("voice") or "default")
-        emotion = str(config.get("emotion") or "平静")
-        rate = float(config.get("rate") or 1.0)
-
-        if is_cancelled():
-            return {}
-
-        report(40, "调用 TTS 引擎")
-        provider = self.registry.audio_provider()
-        result: AudioResult = provider.synthesize(
-            script, voice=voice, emotion=emotion, rate=rate
-        )
-
-        if is_cancelled():
-            return {}
-
-        report(85, "写入音频产物")
-        take = self.add_take(
-            node,
-            media_type="audio",
-            file_url=result.file_url,
-            duration_ms=result.duration_ms,
-            meta={
-                "text": script,
-                "voice": result.voice,
-                "model": result.model,
-                "sample_rate": result.sample_rate,
-                "emotion": emotion,
-            },
-        )
-        output = {
-            "audio_url": result.file_url,
-            "take_id": take.id,
-            "duration_ms": result.duration_ms,
-            "voice": result.voice,
-        }
-        self.finalize_node(node, output)
-        report(100, "完成")
-        return output
-
-
-# ================================================================ Script
-
-
-class ScriptExecutor(NodeExecutor):
-    """脚本节点：LLM 输出结构化分镜列表。"""
-
-    node_type = "script"
-    media_type = "script"
-
-    def run(
-        self,
-        node: CanvasNode,
-        *,
-        report: ProgressReport = _noop_report,
-        is_cancelled: CancelCheck = _never_cancelled,
-    ) -> dict[str, Any]:
-        config = node.config or {}
-        own_story = str(config.get("story") or config.get("text") or "").strip()
-        upstream = self.upstream_text(node).strip()
-
-        report(15, "收集故事梗概")
-        story = "\n".join(part for part in (upstream, own_story) if part).strip()
-        if not story:
-            raise ValidationError("脚本节点缺少故事梗概：请填写文本或连接上游文本节点")
-
-        shot_count = int(config.get("shot_count") or 4)
-        style = str(config.get("style") or "悬疑反转短剧")
-
-        if is_cancelled():
-            return {}
-
-        report(40, "调用模型拆解分镜")
-        provider = self.registry.text_provider()
-        result: ScriptResult = provider.script(story, shot_count=shot_count, style=style)
-
-        if is_cancelled():
-            return {}
-
-        report(85, "写入分镜数据")
-        shots_payload = [shot.to_dict() for shot in result.shots]
-
-        # 分镜同时写入 config（供 expand-script 与前端渲染）与 Take
-        new_config = dict(config)
-        new_config["shots"] = shots_payload
-        new_config["synopsis"] = result.synopsis
-        node.config = new_config
-
-        take = self.add_take(
-            node,
-            media_type="script",
-            content_text=result.synopsis,
-            meta={
-                "shots": shots_payload,
-                "model": result.model,
-                "shot_count": len(shots_payload),
-                "style": style,
-            },
-        )
-        output = {
-            "shots": shots_payload,
-            "synopsis": result.synopsis,
-            "take_id": take.id,
-            "shot_count": len(shots_payload),
-        }
-        self.finalize_node(node, output)
-        report(100, "完成")
-        return output
-
-
 # ================================================================ 注册表
+
+# 延迟导入避免循环依赖（子模块需要导入本文件的基类）
+from app.engine.executors.audio_executor import AudioExecutor  # noqa: E402
+from app.engine.executors.image_executor import ImageExecutor  # noqa: E402
+from app.engine.executors.script_executor import ScriptExecutor  # noqa: E402
+from app.engine.executors.text_executor import TextExecutor  # noqa: E402
 
 EXECUTOR_CLASSES: dict[str, type[NodeExecutor]] = {
     TextExecutor.node_type: TextExecutor,
@@ -515,9 +234,11 @@ def supported_node_types() -> Sequence[str]:
 
 __all__ = [
     "AudioExecutor",
+    "CancelCheck",
     "EXECUTOR_CLASSES",
     "ImageExecutor",
     "NodeExecutor",
+    "ProgressReport",
     "ScriptExecutor",
     "TextExecutor",
     "get_executor",

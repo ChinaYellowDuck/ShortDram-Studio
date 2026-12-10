@@ -13,8 +13,29 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import canvasApi, { type NodePosition } from '@/api/canvas'
-import { nodeRunApi } from '@/api/nodeRun'
+import {
+  expandScriptAction,
+  runDownstreamAction,
+  runNodeAction,
+  selectTakeAction,
+  type ExecutionHost,
+} from '@/composables/useCanvasExecution'
 import { useDebouncedTask } from '@/composables/useDebouncedTask'
+import { cloneGraph, toViewport, type CanvasGraphState } from '@/composables/canvasGraph'
+import {
+  createNodeAction,
+  deleteNodesAction,
+  duplicateNodeAction,
+  updateNodeAction,
+  type NodeHost,
+} from '@/composables/useCanvasNodes'
+import {
+  connectAction,
+  deleteEdgesAction,
+  groupNodesAction,
+  ungroupAction,
+  type GraphHost,
+} from '@/composables/useCanvasGraph'
 import { useUndoRedo } from '@/composables/useUndoRedo'
 import type {
   CanvasEdge,
@@ -26,19 +47,7 @@ import type {
 import type { JobCreateResponse } from '@/types/job'
 import type { Viewport } from '@/types/project'
 
-export interface CanvasGraphState {
-  nodes: CanvasNode[]
-  edges: CanvasEdge[]
-}
-
 const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 }
-
-function cloneGraph(state: CanvasGraphState): CanvasGraphState {
-  return {
-    nodes: state.nodes.map((node) => ({ ...node, config: { ...node.config } })),
-    edges: state.edges.map((edge) => ({ ...edge })),
-  }
-}
 
 export const useCanvasStore = defineStore('canvas', () => {
   // ---------------------------------------------------------------- 状态
@@ -98,12 +107,7 @@ export const useCanvasStore = defineStore('canvas', () => {
       projectName.value = data.project_name
       nodes.value = data.nodes
       edges.value = data.edges
-      const v = data.viewport ?? {}
-      viewport.value = {
-        x: Number(v.x ?? 0),
-        y: Number(v.y ?? 0),
-        zoom: Number(v.zoom ?? 1),
-      }
+      viewport.value = toViewport(data.viewport)
       selectedNodeIds.value = []
       selectedEdgeIds.value = []
       history.reset()
@@ -127,52 +131,53 @@ export const useCanvasStore = defineStore('canvas', () => {
   }
 
   // ---------------------------------------------------------------- 节点
-  async function createNode(
+  function nodeHost(): NodeHost {
+    return {
+      get projectId() {
+        return projectId.value
+      },
+      get nodes() {
+        return nodes.value
+      },
+      get edges() {
+        return edges.value
+      },
+      record,
+      setNodes: (next) => {
+        nodes.value = next
+      },
+      setEdges: (next) => {
+        edges.value = next
+      },
+      setSelectedNodes: (ids) => {
+        selectedNodeIds.value = ids
+      },
+      clearSelectedEdges: () => {
+        selectedEdgeIds.value = []
+      },
+      reload: () => (projectId.value ? loadCanvas(projectId.value) : Promise.resolve()),
+      rollbackRecord: () => {
+        history.undo(snapshot())
+      },
+    }
+  }
+
+  const createNode = (
     nodeType: NodeType,
     position: { x: number; y: number },
     options: { title?: string; config?: Record<string, unknown> } = {},
-  ): Promise<CanvasNode | null> {
-    if (!projectId.value) return null
-    record('新建节点')
-    try {
-      const created = await canvasApi.createNode(projectId.value, {
-        node_type: nodeType,
-        position_x: position.x,
-        position_y: position.y,
-        title: options.title ?? '',
-        config: options.config ?? {},
-      })
-      nodes.value = [...nodes.value, created]
-      selectedNodeIds.value = [created.id]
-      selectedEdgeIds.value = []
-      return created
-    } catch {
-      history.undo(snapshot()) // 回滚历史指针，避免无用栈
-      return null
-    }
-  }
+  ) => createNodeAction(nodeHost(), nodeType, position, options)
 
-  async function updateNode(
+  const updateNode = (
     nodeId: string,
     changes: Partial<CanvasNode>,
     options: { record?: boolean } = { record: true },
-  ) {
-    if (!projectId.value) return
-    const index = nodes.value.findIndex((node) => node.id === nodeId)
-    if (index < 0) return
-    if (options.record !== false) record('更新节点')
+  ) => updateNodeAction(nodeHost(), nodeId, changes, options)
 
-    const before = { ...nodes.value[index] }
-    nodes.value[index] = { ...before, ...changes }
-    try {
-      const updated = await canvasApi.updateNode(projectId.value, nodeId, changes)
-      nodes.value[index] = updated
-    } catch {
-      nodes.value[index] = before
-    }
-  }
+  const deleteNodes = (nodeIds: string[]) => deleteNodesAction(nodeHost(), nodeIds)
+  const duplicateNode = (nodeId: string) => duplicateNodeAction(nodeHost(), nodeId)
 
-  /** 本地移动（拖拽中）不落库，结束时统一批量持久化。 */
+  /** 拖拽中只改本地坐标，不落库。 */
   function moveNodeLocally(nodeId: string, position: { x: number; y: number }) {
     const node = nodes.value.find((item) => item.id === nodeId)
     if (!node) return
@@ -197,110 +202,51 @@ export const useCanvasStore = defineStore('canvas', () => {
     persistMoves.schedule(positions)
   }
 
-  async function deleteNodes(nodeIds: string[]) {
-    if (!projectId.value || nodeIds.length === 0) return
-    record('删除节点')
-    const removedEdges = edges.value.filter(
-      (edge) => nodeIds.includes(edge.source_node_id) || nodeIds.includes(edge.target_node_id),
-    )
-    nodes.value = nodes.value.filter((node) => !nodeIds.includes(node.id))
-    const removedIds = new Set(removedEdges.map((edge) => edge.id))
-    edges.value = edges.value.filter((edge) => !removedIds.has(edge.id))
-    selectedNodeIds.value = []
-    selectedEdgeIds.value = []
-    try {
-      if (nodeIds.length === 1) {
-        await canvasApi.deleteNode(projectId.value, nodeIds[0])
-      } else {
-        await canvasApi.batchDeleteNodes(projectId.value, nodeIds)
-      }
-    } catch {
-      await loadCanvas(projectId.value)
+  // ---------------------------------------------------------------- 连线 / 打组
+  function graphHost(): GraphHost {
+    return {
+      get projectId() {
+        return projectId.value
+      },
+      get edges() {
+        return edges.value
+      },
+      get nodes() {
+        return nodes.value
+      },
+      get selectedNodeIds() {
+        return selectedNodeIds.value
+      },
+      get selectedEdgeIds() {
+        return selectedEdgeIds.value
+      },
+      record,
+      setEdges: (next) => {
+        edges.value = next
+      },
+      setNodes: (next) => {
+        nodes.value = next
+      },
+      setSelectedNodes: (ids) => {
+        selectedNodeIds.value = ids
+      },
+      clearSelectedEdges: () => {
+        selectedEdgeIds.value = []
+      },
+      reload: () => (projectId.value ? loadCanvas(projectId.value) : Promise.resolve()),
     }
   }
 
-  async function duplicateNode(nodeId: string) {
-    if (!projectId.value) return null
-    record('复制节点')
-    try {
-      const clone = await canvasApi.duplicateNode(projectId.value, nodeId)
-      nodes.value = [...nodes.value, clone]
-      // 复制可能带回新的入边，重新拉取一次保证一致
-      const fresh = await canvasApi.getCanvas(projectId.value)
-      edges.value = fresh.edges
-      return clone
-    } catch {
-      return null
-    }
-  }
-
-  // ---------------------------------------------------------------- 连线
-  async function connect(
+  const connect = (
     sourceNodeId: string,
     sourceHandle: string,
     targetNodeId: string,
     targetHandle: string,
-  ): Promise<CanvasEdge | null> {
-    if (!projectId.value) return null
-    record('新建连线')
-    try {
-      const edge = await canvasApi.createEdge(projectId.value, {
-        source_node_id: sourceNodeId,
-        source_handle: sourceHandle,
-        target_node_id: targetNodeId,
-        target_handle: targetHandle,
-      })
-      edges.value = [...edges.value, edge]
-      // 后端会标脏目标与其下游，刷新状态
-      const fresh = await canvasApi.getCanvas(projectId.value)
-      nodes.value = fresh.nodes
-      return edge
-    } catch {
-      return null
-    }
-  }
+  ) => connectAction(graphHost(), sourceNodeId, sourceHandle, targetNodeId, targetHandle)
 
-  async function deleteEdges(edgeIds: string[]) {
-    if (!projectId.value || edgeIds.length === 0) return
-    record('删除连线')
-    edges.value = edges.value.filter((edge) => !edgeIds.includes(edge.id))
-    selectedEdgeIds.value = []
-    try {
-      await Promise.all(edgeIds.map((id) => canvasApi.deleteEdge(projectId.value as string, id)))
-    } catch {
-      await loadCanvas(projectId.value)
-    }
-  }
-
-  // ---------------------------------------------------------------- 打组
-  async function groupNodes(nodeIds: string[]) {
-    if (!projectId.value || nodeIds.length === 0) return null
-    record('打组')
-    try {
-      const group = await canvasApi.createGroup(projectId.value, nodeIds)
-      const fresh = await canvasApi.getCanvas(projectId.value)
-      nodes.value = fresh.nodes
-      edges.value = fresh.edges
-      selectedNodeIds.value = [group.id]
-      return group
-    } catch {
-      return null
-    }
-  }
-
-  async function ungroup(groupId: string) {
-    if (!projectId.value) return
-    record('解组')
-    try {
-      await canvasApi.ungroup(projectId.value, groupId)
-      const fresh = await canvasApi.getCanvas(projectId.value)
-      nodes.value = fresh.nodes
-      edges.value = fresh.edges
-      selectedNodeIds.value = []
-    } catch {
-      await loadCanvas(projectId.value)
-    }
-  }
+  const deleteEdges = (edgeIds: string[]) => deleteEdgesAction(graphHost(), edgeIds)
+  const groupNodes = (nodeIds: string[]) => groupNodesAction(graphHost(), nodeIds)
+  const ungroup = (groupId: string) => ungroupAction(graphHost(), groupId)
 
   // ---------------------------------------------------------------- 选中 / 历史
   function setSelection(nodeIds: string[], edgeIds: string[] = []) {
@@ -343,52 +289,33 @@ export const useCanvasStore = defineStore('canvas', () => {
     edges.value = data.edges
   }
 
-  /** 运行单个节点，返回 Job（前端凭 job.id 轮询进度）。 */
-  async function runNode(nodeId: string): Promise<JobCreateResponse | null> {
-    if (!projectId.value) return null
-    setNodeStatus(nodeId, 'running')
-    try {
-      return await nodeRunApi.run(projectId.value, nodeId)
-    } catch {
-      setNodeStatus(nodeId, 'error')
-      return null
+  /** 执行动作所需的宿主视图（供 composables/useCanvasExecution 调用）。 */
+  function executionHost(): ExecutionHost {
+    return {
+      get projectId() {
+        return projectId.value
+      },
+      get nodes() {
+        return nodes.value
+      },
+      setNodeStatus,
+      applyNodes,
+      refreshCanvas,
+      updateNode,
     }
   }
 
-  /** 从当前节点起局部重算下游。 */
-  async function runDownstream(
-    nodeId: string,
-    includeSelf = true,
-  ): Promise<JobCreateResponse | null> {
-    if (!projectId.value) return null
-    try {
-      return await nodeRunApi.runDownstream(projectId.value, nodeId, {
-        include_self: includeSelf,
-      })
-    } catch {
-      return null
-    }
-  }
-
-  /** 脚本分镜一键铺到画布。 */
-  async function expandScript(
+  // 执行动作：委托给 composables/useCanvasExecution
+  const runNode = (nodeId: string): Promise<JobCreateResponse | null> =>
+    runNodeAction(executionHost(), nodeId)
+  const runDownstream = (nodeId: string, includeSelf = true) =>
+    runDownstreamAction(executionHost(), nodeId, includeSelf)
+  const expandScript = (
     nodeId: string,
     options: { create_video?: boolean; create_audio?: boolean; title_prefix?: string } = {},
-  ): Promise<JobCreateResponse | null> {
-    if (!projectId.value) return null
-    try {
-      const job = await nodeRunApi.expandScript(projectId.value, nodeId, options)
-      await refreshCanvas()
-      return job
-    } catch {
-      return null
-    }
-  }
-
-  /** 把某个 Take 设为节点选中版本。 */
-  async function selectTake(nodeId: string, takeId: string) {
-    await updateNode(nodeId, { selected_take_id: takeId }, { record: false })
-  }
+  ) => expandScriptAction(executionHost(), nodeId, options)
+  const selectTake = (nodeId: string, takeId: string) =>
+    selectTakeAction(executionHost(), nodeId, takeId)
 
   function reset() {
     projectId.value = null
@@ -457,3 +384,4 @@ export const useCanvasStore = defineStore('canvas', () => {
 })
 
 export { DEFAULT_VIEWPORT }
+export type { CanvasGraphState }
