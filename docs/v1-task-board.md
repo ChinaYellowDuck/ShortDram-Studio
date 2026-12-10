@@ -76,14 +76,14 @@
 
 ## Milestone 4 — 视频节点、AI 导演双入口与工作流模板
 
-### [ ] M4-1：视频生成 Provider（多厂商 + FFmpeg 动态化兜底）与 VideoExecutor
+### [x] M4-1：视频生成 Provider（多厂商 + FFmpeg 动态化兜底）与 VideoExecutor
 - **目标**：打通 `VideoNode` 真实视频生成与节点内播放。
 - **交付物**：
   - `backend/app/providers/video.py`：支持图生视频/首尾帧生视频（Seedance / Kling / MiniMax 兼容协议）+ **本地 FFmpeg Ken Burns 运镜兜底引擎**（传入首帧图即可生成真实 MP4）。
   - `VideoExecutor`：收集 `first_frame` / `last_frame` / `ref_images` / `prompt_in`，生成视频写入 `NodeTake`。
   - 前端 `VideoNode.vue` 支持内嵌 `<video>` 预览播放、画幅/时长/运镜参数调节与多 Take 对比。
 
-### [ ] M4-2：AI 导演副驾（Agent / Skill 双入口）
+### [x] M4-2：AI 导演副驾（Agent / Skill 双入口）
 - **目标**：实现 LibTV 标志性的「人类画布 + AI 导演平等操作同一张画布」。
 - **交付物**：
   - `backend/app/services/copilot_service.py` & `app/api/v1/copilot.py`：
@@ -91,7 +91,7 @@
     - 用户在右侧「AI 导演」输入自然语言（如“帮我做一个 4 镜头的悬疑反转短剧开场，先建角色图再连分镜和视频”），Copilot 调用 LLM 规划并在画布上直接生成并连好节点，前端实时刷新呈现。
 - **验收标准**：端到端测试验证 Copilot 指令能正确创建合法 DAG 节点与连线。
 
-### [ ] M4-3：工作流模板（保存打组 / 一键套用）
+### [x] M4-3：工作流模板（保存打组 / 一键套用）
 - **目标**：支持把画布中调试好的 Group 或整张画布保存为模板，并在新建项目或画布内一键复用。
 - **交付物**：`templates` Service & API + 前端模板库弹窗 + 内置 2 个默认模板（「角色三视图定妆流」「四镜头短剧分镜生视频流」）。
 
