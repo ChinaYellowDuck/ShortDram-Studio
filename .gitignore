@@ -85,9 +85,14 @@ pip-build-env-*/
 pip-build-tracker-*/
 pip-metadata-*/
 pip-unpack-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/
 pytest-of-*/
 kenburns_*/
 mockvideo_*/
+export_mp4_*/
+jy_draft_*/
+exp_probe_*/
 
 # Docker
 docker-compose.override.yml
