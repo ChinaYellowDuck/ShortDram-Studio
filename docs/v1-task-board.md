@@ -99,7 +99,7 @@
 
 ## Milestone 5 — 成片导出（MP4 合成 + 剪映草稿）
 
-### [ ] M5-1：成片导出服务与轻量时间线预览
+### [x] M5-1：成片导出服务与轻量时间线预览
 - **目标**：将画布上选定的视频/音频节点汇集成最终短剧成片或专业剪辑工程。
 - **交付物**：
   - `backend/app/services/export_service.py` & `app/api/v1/exports.py`：
