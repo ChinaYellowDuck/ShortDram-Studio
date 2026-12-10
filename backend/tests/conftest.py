@@ -24,12 +24,26 @@ os.environ["LOG_LEVEL"] = "WARNING"
 
 import pytest  # noqa: E402
 from app.database import SessionLocal, engine  # noqa: E402
+from app.engine.runner import InlineJobRunner, set_runner  # noqa: E402
 from app.main import app as fastapi_app  # noqa: E402
 from app.models import Base  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(autouse=True)
+def inline_job_runner() -> Iterator[None]:
+    """测试默认同步执行 Job，避免后台线程与测试会话争抢 SQLite 写锁。
+
+    `tests/test_job_service.py` 中验证线程池行为的用例会自行创建 `JobRunner`。
+    """
+    runner = InlineJobRunner()
+    set_runner(runner)
+    yield
+    set_runner(None)
+    runner.shutdown()
 
 
 @pytest.fixture(scope="session", autouse=True)

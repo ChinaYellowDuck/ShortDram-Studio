@@ -81,6 +81,11 @@ temp/
 *.cache
 .build-tmp/
 .npm-cache/
+pip-build-env-*/
+pip-build-tracker-*/
+pip-metadata-*/
+pip-unpack-*/
+pytest-of-*/
 
 # Docker
 docker-compose.override.yml

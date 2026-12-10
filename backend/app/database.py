@@ -28,7 +28,11 @@ def _create_engine() -> Engine:
         def _set_sqlite_pragma(dbapi_connection, connection_record):  # noqa: ANN001
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
+            # WAL 让「读不阻塞写」，busy_timeout 让并发写等待而非立刻报
+            # "database is locked"（后台 Job 线程与请求会话会并发写库）
             cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA busy_timeout=15000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
             cursor.close()
 
         return engine

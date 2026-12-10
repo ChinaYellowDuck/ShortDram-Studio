@@ -156,6 +156,13 @@ class ProviderConfigService:
         return decrypt_secret(config.api_key)
 
     @staticmethod
+    def resolve_api_key_static(config: ProviderConfig) -> str | None:
+        """无实例场景（如 ProviderRegistry）使用的 Key 解密入口。"""
+        if not getattr(config, "api_key", None):
+            return None
+        return decrypt_secret(config.api_key)
+
+    @staticmethod
     def to_read_payload(config: ProviderConfig) -> dict[str, Any]:
         """把 ORM 对象转成脱敏后的响应字典。"""
         plain = decrypt_secret(config.api_key) if config.api_key else None
