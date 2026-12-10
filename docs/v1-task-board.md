@@ -57,14 +57,14 @@
 
 ## Milestone 3 — 节点执行引擎与多模态生成闭环（Text / Image / Audio / Script）
 
-### [ ] M3-1：异步任务调度器与多模态 Provider 适配层
+### [x] M3-1：异步任务调度器与多模态 Provider 适配层
 - **目标**：打通节点异步执行与 `Mock + 真实协议` 多模态供应商。
 - **交付物**：
   - `backend/app/engine/runner.py` & `app/services/job_service.py` & `app/api/v1/jobs.py`（后台线程池执行、进度更新、状态轮询与取消）。
   - `backend/app/providers/`：`mock.py`（可生成真实有效的 PNG/WAV/MP4 占位文件，保证无 Key 本地全链路体验）、`llm.py`（OpenAI 兼容/Anthropic）、`image.py`（OpenAI Images / 火山即梦兼容协议）、`audio.py`（Edge TTS + OpenAI TTS）。
 - **验收标准**：单测覆盖所有 Provider（含 Mock 生成可解析媒体文件）与异步 Job 状态流转。
 
-### [ ] M3-2：五大节点执行器 + 局部重算 + 脚本一键展开画布
+### [x] M3-2：五大节点执行器 + 局部重算 + 脚本一键展开画布
 - **目标**：让画布上每个节点都能真正“跑起来”。
 - **交付物**：
   - `backend/app/engine/executor.py`：实现 `TextExecutor`、`ImageExecutor`（自动聚合入边提示词与多张参考图）、`AudioExecutor`（TTS 落盘并读取精确时长）、`ScriptExecutor`（LLM 输出结构化分镜列表）。
