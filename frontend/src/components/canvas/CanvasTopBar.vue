@@ -12,6 +12,7 @@ const emit = defineEmits<{
   redo: []
   openTemplates: []
   saveAsTemplate: []
+  openExport: []
 }>()
 
 const store = useCanvasStore()
@@ -45,6 +46,10 @@ const shortId = computed(() => store.projectId?.slice(0, 8) ?? '')
       </button>
       <button class="ghost-btn" type="button" title="把当前选中分组/画布存为模板" @click="emit('saveAsTemplate')">
         存为模板
+      </button>
+      <span class="divider" />
+      <button class="ghost-btn is-primary" type="button" title="导出成片 / 剪映草稿" @click="emit('openExport')">
+        ⬇ 导出成片
       </button>
       <span class="divider" />
       <button
@@ -140,6 +145,17 @@ const shortId = computed(() => store.projectId?.slice(0, 8) ?? '')
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
   border-color: rgba(124, 92, 255, 0.35);
+}
+
+.ghost-btn.is-primary {
+  color: var(--sd-text-primary);
+  background-color: var(--sd-primary-soft);
+  border-color: rgba(124, 92, 255, 0.4);
+}
+
+.ghost-btn.is-primary:hover {
+  background-color: rgba(124, 92, 255, 0.28);
+  border-color: var(--sd-primary);
 }
 
 .divider {

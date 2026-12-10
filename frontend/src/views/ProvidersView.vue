@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /** 模型配置页：四类多模态模型 CRUD、设为默认、API Key 加密脱敏。 */
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import StudioTopBar from '@/components/layout/StudioTopBar.vue'
+import ProviderConfigCard from '@/components/provider/ProviderConfigCard.vue'
+import ProviderFormDialog from '@/components/provider/ProviderFormDialog.vue'
 import { useProvidersStore } from '@/stores/providers'
 import {
   CATEGORY_ICONS,
@@ -17,100 +19,18 @@ const store = useProvidersStore()
 
 const activeCategory = ref<ProviderCategory>('text')
 const dialogVisible = ref(false)
-const submitting = ref(false)
-const editingId = ref<string | null>(null)
-
-const form = reactive({
-  name: '',
-  provider: 'mock',
-  model_name: '',
-  base_url: '',
-  api_key: '',
-  is_default: false,
-  enabled: true,
-})
+const editing = ref<ProviderConfig | null>(null)
 
 const activeConfigs = computed(() => store.grouped[activeCategory.value])
-const availableProviders = computed(() =>
-  store.catalog.filter((item) => item.categories.includes(activeCategory.value)),
-)
-const selectedProviderMeta = computed(() =>
-  store.catalog.find((item) => item.provider === form.provider),
-)
-
-function resetForm() {
-  form.name = ''
-  form.provider = availableProviders.value[0]?.provider ?? 'mock'
-  form.model_name = ''
-  form.base_url = ''
-  form.api_key = ''
-  form.is_default = false
-  form.enabled = true
-}
 
 function openCreate() {
-  editingId.value = null
-  resetForm()
-  const meta = availableProviders.value[0]
-  if (meta?.default_base_url) form.base_url = meta.default_base_url
+  editing.value = null
   dialogVisible.value = true
 }
 
 function openEdit(config: ProviderConfig) {
-  editingId.value = config.id
-  form.name = config.name
-  form.provider = config.provider
-  form.model_name = config.model_name ?? ''
-  form.base_url = config.base_url ?? ''
-  form.api_key = ''
-  form.is_default = config.is_default
-  form.enabled = config.enabled
+  editing.value = config
   dialogVisible.value = true
-}
-
-function onProviderChange(provider: string) {
-  const meta = store.catalogFor(provider)
-  if (meta?.default_base_url) form.base_url = meta.default_base_url
-}
-
-async function submitForm() {
-  if (!form.name.trim()) {
-    ElMessage.warning('请填写配置名称')
-    return
-  }
-  submitting.value = true
-  try {
-    if (editingId.value) {
-      await store.updateConfig(editingId.value, {
-        name: form.name.trim(),
-        provider: form.provider,
-        model_name: form.model_name || null,
-        base_url: form.base_url || null,
-        // 留空表示不修改已有 Key
-        ...(form.api_key ? { api_key: form.api_key } : {}),
-        is_default: form.is_default,
-        enabled: form.enabled,
-      })
-      ElMessage.success('配置已更新')
-    } else {
-      await store.createConfig({
-        name: form.name.trim(),
-        category: activeCategory.value,
-        provider: form.provider,
-        model_name: form.model_name || null,
-        base_url: form.base_url || null,
-        api_key: form.api_key || null,
-        is_default: form.is_default,
-        enabled: form.enabled,
-      })
-      ElMessage.success('配置已创建')
-    }
-    dialogVisible.value = false
-  } catch {
-    // 拦截器已提示
-  } finally {
-    submitting.value = false
-  }
 }
 
 async function setDefault(config: ProviderConfig) {
@@ -230,126 +150,23 @@ onMounted(async () => {
       </el-empty>
 
       <div v-else class="config-grid">
-        <article
+        <ProviderConfigCard
           v-for="config in activeConfigs"
           :key="config.id"
-          class="config-card"
-          :class="{ 'is-default': config.is_default, 'is-disabled': !config.enabled }"
-        >
-          <header class="card-head">
-            <div class="card-title-wrap">
-              <h3 class="card-title">{{ config.name }}</h3>
-              <div class="card-badges">
-                <span class="badge provider-badge">{{ config.provider }}</span>
-                <span v-if="config.is_default" class="badge default-badge">默认</span>
-                <span v-if="!config.enabled" class="badge disabled-badge">已停用</span>
-              </div>
-            </div>
-          </header>
-
-          <dl class="card-meta">
-            <div class="meta-row">
-              <dt>模型</dt>
-              <dd class="sd-mono">{{ config.model_name || '—' }}</dd>
-            </div>
-            <div class="meta-row">
-              <dt>Base URL</dt>
-              <dd class="sd-mono ellipsis" :title="config.base_url ?? ''">
-                {{ config.base_url || '默认' }}
-              </dd>
-            </div>
-            <div class="meta-row">
-              <dt>API Key</dt>
-              <dd class="sd-mono">
-                <template v-if="config.has_api_key">
-                  <span class="key-masked">{{ config.api_key_masked }}</span>
-                  <span class="key-secure" title="已加密存储">🔒</span>
-                </template>
-                <span v-else class="key-empty">未设置（无需 Key）</span>
-              </dd>
-            </div>
-          </dl>
-
-          <footer class="card-actions">
-            <el-button size="small" @click="openEdit(config)">编辑</el-button>
-            <el-button
-              size="small"
-              :disabled="config.is_default"
-              @click="setDefault(config)"
-            >
-              设为默认
-            </el-button>
-            <el-button size="small" type="danger" plain @click="removeConfig(config)">
-              删除
-            </el-button>
-          </footer>
-        </article>
+          :config="config"
+          @edit="openEdit"
+          @set-default="setDefault"
+          @remove="removeConfig"
+        />
       </div>
     </main>
 
-    <el-dialog
+    <ProviderFormDialog
       v-model="dialogVisible"
-      :title="editingId ? '编辑模型配置' : `新建${CATEGORY_LABELS[activeCategory]}`"
-      width="520px"
-    >
-      <el-form label-position="top" @submit.prevent="submitForm">
-        <el-form-item label="配置名称" required>
-          <el-input v-model="form.name" placeholder="例如：OpenAI GPT-4o" maxlength="120" />
-        </el-form-item>
-
-        <el-form-item label="供应商">
-          <el-select
-            v-model="form.provider"
-            placeholder="选择供应商"
-            style="width: 100%"
-            @change="onProviderChange"
-          >
-            <el-option
-              v-for="item in availableProviders"
-              :key="item.provider"
-              :label="item.label"
-              :value="item.provider"
-            >
-              <div class="option-row">
-                <span>{{ item.label }}</span>
-                <span v-if="!item.requires_api_key" class="option-hint">无需 Key</span>
-              </div>
-            </el-option>
-          </el-select>
-          <p v-if="selectedProviderMeta" class="field-hint">
-            {{ selectedProviderMeta.description }}
-          </p>
-        </el-form-item>
-
-        <el-form-item label="模型名称">
-          <el-input v-model="form.model_name" placeholder="例如：gpt-4o / seedance-1.0" />
-        </el-form-item>
-
-        <el-form-item label="Base URL">
-          <el-input v-model="form.base_url" placeholder="https://api.example.com/v1" />
-        </el-form-item>
-
-        <el-form-item label="API Key">
-          <el-input
-            v-model="form.api_key"
-            type="password"
-            show-password
-            :placeholder="editingId ? '留空表示不修改现有 Key' : 'sk-...（加密存储）'"
-          />
-          <p class="field-hint">保存后以 Fernet 密文落库，页面仅显示脱敏结果。</p>
-        </el-form-item>
-
-        <div class="switch-row">
-          <el-switch v-model="form.is_default" active-text="设为该类别默认" />
-          <el-switch v-model="form.enabled" active-text="启用" />
-        </div>
-      </el-form>
-
-      <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
-      </template>
-    </el-dialog>
+      :category="activeCategory"
+      :editing="editing"
+      @saved="store.fetchConfigs()"
+    />
   </div>
 </template>
 
@@ -470,149 +287,4 @@ onMounted(async () => {
   border-radius: var(--sd-radius-lg);
 }
 
-.config-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sd-space-3);
-  padding: var(--sd-space-4);
-  background-color: var(--sd-bg-panel);
-  border: 1px solid var(--sd-border-subtle);
-  border-radius: var(--sd-radius-lg);
-  transition: all var(--sd-duration-base) var(--sd-ease);
-}
-
-.config-card:hover {
-  border-color: var(--sd-border-default);
-  box-shadow: var(--sd-shadow-sm);
-}
-
-.config-card.is-default {
-  border-color: rgba(124, 92, 255, 0.45);
-  box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.18);
-}
-
-.config-card.is-disabled {
-  opacity: 0.62;
-}
-
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.card-title {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.card-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.badge {
-  padding: 1px 8px;
-  font-size: 10px;
-  border-radius: var(--sd-radius-full);
-  border: 1px solid var(--sd-border-subtle);
-}
-
-.provider-badge {
-  font-family: var(--sd-font-mono);
-  color: var(--sd-accent);
-  background-color: var(--sd-accent-soft);
-  border-color: rgba(61, 219, 217, 0.28);
-}
-
-.default-badge {
-  color: var(--sd-primary-hover);
-  background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.36);
-}
-
-.disabled-badge {
-  color: var(--sd-text-tertiary);
-  background-color: var(--sd-bg-elevated);
-}
-
-.card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-}
-
-.meta-row {
-  display: flex;
-  gap: var(--sd-space-3);
-  font-size: 12px;
-}
-
-.meta-row dt {
-  flex-shrink: 0;
-  width: 64px;
-  color: var(--sd-text-tertiary);
-}
-
-.meta-row dd {
-  margin: 0;
-  overflow: hidden;
-  color: var(--sd-text-secondary);
-}
-
-.ellipsis {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.key-masked {
-  letter-spacing: 0.6px;
-}
-
-.key-secure {
-  margin-left: 4px;
-  font-size: 10px;
-}
-
-.key-empty {
-  font-family: var(--sd-font-sans);
-  font-size: 11px;
-  color: var(--sd-text-disabled);
-}
-
-.card-actions {
-  display: flex;
-  gap: var(--sd-space-2);
-  justify-content: flex-end;
-  padding-top: var(--sd-space-2);
-  border-top: 1px solid var(--sd-border-subtle);
-}
-
-.option-row {
-  display: flex;
-  gap: var(--sd-space-3);
-  align-items: center;
-  justify-content: space-between;
-}
-
-.option-hint {
-  font-size: 10px;
-  color: var(--sd-success);
-}
-
-.field-hint {
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--sd-text-tertiary);
-}
-
-.switch-row {
-  display: flex;
-  gap: var(--sd-space-6);
-  padding-top: var(--sd-space-2);
-}
 </style>

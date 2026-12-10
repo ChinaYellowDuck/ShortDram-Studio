@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router'
 
 import templatesApi from '@/api/templates'
 import CanvasTopBar from '@/components/canvas/CanvasTopBar.vue'
+import ExportDrawer from '@/components/canvas/ExportDrawer.vue'
 import InfiniteCanvas from '@/components/canvas/InfiniteCanvas.vue'
 import NodePalette from '@/components/canvas/NodePalette.vue'
 import PropertyDrawer from '@/components/canvas/PropertyDrawer.vue'
@@ -33,6 +34,7 @@ const drawerOpen = ref(true)
 const loadError = ref<string | null>(null)
 const canvasRef = ref<InstanceType<typeof InfiniteCanvas> | null>(null)
 const templateDialogOpen = ref(false)
+const exportDrawerOpen = ref(false)
 
 const hasSelection = computed(() => store.selectedNodeIds.length > 0)
 
@@ -140,6 +142,7 @@ onMounted(async () => {
       @redo="store.redo()"
       @open-templates="templateDialogOpen = true"
       @save-as-template="saveAsTemplate"
+      @open-export="exportDrawerOpen = true"
     />
 
     <div class="canvas-body">
@@ -197,6 +200,8 @@ onMounted(async () => {
       @applied="onTemplateApplied"
       @created="onProjectCreated"
     />
+
+    <ExportDrawer v-model="exportDrawerOpen" />
   </div>
 </template>
 
