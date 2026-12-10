@@ -43,6 +43,8 @@ const {
   handleUngroup,
   handleCollapse,
   handleExpandScript,
+  progressFor,
+  cancelRun,
   zoomIn,
   zoomOut,
   fitView,
@@ -97,6 +99,8 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           :is="nodeTypes.text"
           :node="data.node"
           :selected="data.selected"
+          :progress="progressFor(data.node.id)"
+          @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
           @remove="handleRemoveNode"
           @run="handleRunNode"
@@ -107,6 +111,8 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           :is="nodeTypes.image"
           :node="data.node"
           :selected="data.selected"
+          :progress="progressFor(data.node.id)"
+          @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
           @remove="handleRemoveNode"
           @run="handleRunNode"
@@ -117,6 +123,8 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           :is="nodeTypes.video"
           :node="data.node"
           :selected="data.selected"
+          :progress="progressFor(data.node.id)"
+          @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
           @remove="handleRemoveNode"
           @run="handleRunNode"
@@ -127,6 +135,8 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           :is="nodeTypes.audio"
           :node="data.node"
           :selected="data.selected"
+          :progress="progressFor(data.node.id)"
+          @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
           @remove="handleRemoveNode"
           @run="handleRunNode"
@@ -137,6 +147,8 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
           :is="nodeTypes.script"
           :node="data.node"
           :selected="data.selected"
+          :progress="progressFor(data.node.id)"
+          @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
           @expand="handleExpandScript"
           @remove="handleRemoveNode"

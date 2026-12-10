@@ -3,14 +3,20 @@
 import { computed } from 'vue'
 
 import type { CanvasNode } from '@/types/canvas'
+import type { NodeProgress } from '@/types/canvas'
 import NodeShell from './NodeShell.vue'
 
-const props = defineProps<{ node: CanvasNode; selected?: boolean }>()
+const props = defineProps<{
+  node: CanvasNode
+  selected?: boolean
+  progress?: NodeProgress
+}>()
 const emit = defineEmits<{
   run: [node: CanvasNode]
   duplicate: [node: CanvasNode]
   remove: [node: CanvasNode]
   expand: [node: CanvasNode]
+  cancelRun: []
 }>()
 
 const inputs: [string, 'text'][] = [['text_in', 'text']]
@@ -55,7 +61,9 @@ const storyIdea = computed(() => String(props.node.config?.story ?? props.node.c
     :selected="selected"
     :inputs="inputs"
     :outputs="outputs"
+    :progress="progress"
     runnable
+    @cancel-run="emit('cancelRun')"
     @run="emit('run', $event)"
     @duplicate="emit('duplicate', $event)"
     @remove="emit('remove', $event)"

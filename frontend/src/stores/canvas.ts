@@ -1,10 +1,11 @@
 /**
- * 画布状态管理（M2 核心）。
+ * 画布状态管理（M2 核心 + M3 节点执行）。
  *
  * 职责：
  * - 持有 nodes / edges / 选中态 / 视口；
  * - 把 Vue Flow 的交互（拖拽、连线、删除）翻译为后端 API 调用；
- * - 撤销/重做栈 + 防抖持久化（坐标批量移动合并成一次请求）。
+ * - 撤销/重做栈 + 防抖持久化（坐标批量移动合并成一次请求）；
+ * - M3：触发节点运行并刷新产物（Takes）。
  *
  * 约定：本地先改（乐观更新），请求失败由调用方回滚并提示。
  */
@@ -12,6 +13,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import canvasApi, { type NodePosition } from '@/api/canvas'
+import { nodeRunApi } from '@/api/nodeRun'
 import { useDebouncedTask } from '@/composables/useDebouncedTask'
 import { useUndoRedo } from '@/composables/useUndoRedo'
 import type {
@@ -21,6 +23,7 @@ import type {
   NodeStatus,
   NodeType,
 } from '@/types/canvas'
+import type { JobCreateResponse } from '@/types/job'
 import type { Viewport } from '@/types/project'
 
 export interface CanvasGraphState {
@@ -326,6 +329,67 @@ export const useCanvasStore = defineStore('canvas', () => {
     if (node) node.status = status
   }
 
+  // ---------------------------------------------------------------- M3 节点执行
+  /** 本地先用最新节点数据替换（运行完成后刷新 Takes）。 */
+  function applyNodes(nextNodes: CanvasNode[]) {
+    nodes.value = nextNodes
+  }
+
+  /** 从后端重新拉取整张画布（产物、状态、连线都可能变化）。 */
+  async function refreshCanvas() {
+    if (!projectId.value) return
+    const data = await canvasApi.getCanvas(projectId.value)
+    nodes.value = data.nodes
+    edges.value = data.edges
+  }
+
+  /** 运行单个节点，返回 Job（前端凭 job.id 轮询进度）。 */
+  async function runNode(nodeId: string): Promise<JobCreateResponse | null> {
+    if (!projectId.value) return null
+    setNodeStatus(nodeId, 'running')
+    try {
+      return await nodeRunApi.run(projectId.value, nodeId)
+    } catch {
+      setNodeStatus(nodeId, 'error')
+      return null
+    }
+  }
+
+  /** 从当前节点起局部重算下游。 */
+  async function runDownstream(
+    nodeId: string,
+    includeSelf = true,
+  ): Promise<JobCreateResponse | null> {
+    if (!projectId.value) return null
+    try {
+      return await nodeRunApi.runDownstream(projectId.value, nodeId, {
+        include_self: includeSelf,
+      })
+    } catch {
+      return null
+    }
+  }
+
+  /** 脚本分镜一键铺到画布。 */
+  async function expandScript(
+    nodeId: string,
+    options: { create_video?: boolean; create_audio?: boolean; title_prefix?: string } = {},
+  ): Promise<JobCreateResponse | null> {
+    if (!projectId.value) return null
+    try {
+      const job = await nodeRunApi.expandScript(projectId.value, nodeId, options)
+      await refreshCanvas()
+      return job
+    } catch {
+      return null
+    }
+  }
+
+  /** 把某个 Take 设为节点选中版本。 */
+  async function selectTake(nodeId: string, takeId: string) {
+    await updateNode(nodeId, { selected_take_id: takeId }, { record: false })
+  }
+
   function reset() {
     projectId.value = null
     projectName.value = ''
@@ -379,6 +443,13 @@ export const useCanvasStore = defineStore('canvas', () => {
     // 历史
     undo,
     redo,
+    // 执行（M3）
+    runNode,
+    runDownstream,
+    expandScript,
+    selectTake,
+    applyNodes,
+    refreshCanvas,
     // 其他
     setNodeStatus,
     reset,

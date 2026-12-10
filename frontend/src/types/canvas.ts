@@ -84,3 +84,12 @@ export interface CanvasSnapshot {
   nodes: CanvasNode[]
   edges: CanvasEdge[]
 }
+
+/** 节点运行进度（由 stores/canvas + useJobPolling 提供，供节点组件展示）。 */
+export interface NodeProgress {
+  status: import('./job').JobStatus
+  progress: number
+  stage: string
+  error: string | null
+  running: boolean
+}

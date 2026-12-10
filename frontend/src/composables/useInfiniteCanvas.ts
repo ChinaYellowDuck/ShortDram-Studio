@@ -10,6 +10,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import { isConnectionAllowed } from '@/api/canvas'
 import { useCanvasKeyboard } from '@/composables/useCanvasKeyboard'
+import { useJobPolling, type JobPollState } from '@/composables/useJobPolling'
 import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode, NodeType } from '@/types/canvas'
 
@@ -47,6 +48,7 @@ const EDGE_COLORS: Record<string, string> = {
 export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
   const store = useCanvasStore()
   const flow = useVueFlow()
+  const polling = useJobPolling()
 
   // -------------------------------------------------------------- 快捷菜单
   const menuVisible = ref(false)
@@ -213,8 +215,52 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     await store.deleteNodes([node.id])
   }
 
+  /** 运行节点：提交 Job → 轮询进度 → 完成后刷新 Takes。 */
   async function handleRunNode(node: CanvasNode) {
-    ElMessage.info(`「${node.title || labelOf(node.node_type as NodeType)}」的执行引擎将在 M3 接入`)
+    if (node.node_type === 'video') {
+      ElMessage.info('视频节点执行将在 M4 交付')
+      return
+    }
+    if (node.node_type === 'group') {
+      ElMessage.info('分组容器不可直接执行，请运行组内节点')
+      return
+    }
+
+    const job = await store.runNode(node.id)
+    if (!job) return
+
+    ElMessage.info(`「${node.title || labelOf(node.node_type as NodeType)}」已提交执行`)
+    polling.start(`node:${node.id}`, job, {
+      onUpdate: (latest) => {
+        store.setNodeStatus(node.id, latest.status === 'running' ? 'running' : 'idle')
+      },
+      onFinish: async (latest) => {
+        await store.refreshCanvas()
+        if (latest.status === 'success') {
+          ElMessage.success(`「${node.title}」执行完成`)
+        } else if (latest.status === 'failed') {
+          ElMessage.error(`执行失败：${latest.error_message ?? '未知错误'}`)
+        }
+      },
+    })
+  }
+
+  /** 局部重算下游。 */
+  async function handleRunDownstream(node: CanvasNode, includeSelf = true) {
+    const job = await store.runDownstream(node.id, includeSelf)
+    if (!job) return
+    ElMessage.info('已提交局部重算任务')
+    polling.start(`downstream:${node.id}`, job, {
+      onFinish: async (latest) => {
+        await store.refreshCanvas()
+        if (latest.status === 'success') {
+          const total = (latest.result?.total as number | undefined) ?? 0
+          ElMessage.success(`局部重算完成，共执行 ${total} 个节点`)
+        } else if (latest.status === 'failed') {
+          ElMessage.error(`局部重算失败：${latest.error_message ?? '未知错误'}`)
+        }
+      },
+    })
   }
 
   async function handleUngroup(node: CanvasNode) {
@@ -226,8 +272,17 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     await store.updateNode(node.id, { collapsed: !node.collapsed }, { record: false })
   }
 
-  function handleExpandScript(node: CanvasNode) {
-    ElMessage.info(`「${node.title}」的一键展开画布将在 M3 接入`)
+  /** 脚本分镜一键铺画布。 */
+  async function handleExpandScript(node: CanvasNode) {
+    const job = await store.expandScript(node.id, { create_video: true, create_audio: true })
+    if (!job) return
+    if (job.status === 'failed') {
+      ElMessage.error(`一键展开失败：${job.error_message ?? '未知错误'}`)
+      return
+    }
+    await store.refreshCanvas()
+    const shots = (job.result?.shot_count as number | undefined) ?? 0
+    ElMessage.success(`已展开 ${shots} 个镜头到画布`)
   }
 
   // -------------------------------------------------------------- 视图控制
@@ -249,6 +304,17 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
 
   function onViewportChange(transform: { x: number; y: number; zoom: number }) {
     store.setViewport({ x: transform.x, y: transform.y, zoom: transform.zoom })
+  }
+
+  // -------------------------------------------------------------- 运行进度
+  /** 取某节点的轮询状态（供节点组件展示进度条）。 */
+  function progressFor(nodeId: string): JobPollState {
+    return polling.stateOf(`node:${nodeId}`)
+  }
+
+  /** 取消某节点的运行任务。 */
+  async function cancelRun(nodeId: string) {
+    await polling.cancel(`node:${nodeId}`)
   }
 
   // -------------------------------------------------------------- 键盘
@@ -307,9 +373,12 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     handleDuplicate,
     handleRemoveNode,
     handleRunNode,
+    handleRunDownstream,
     handleUngroup,
     handleCollapse,
     handleExpandScript,
+    progressFor,
+    cancelRun,
     zoomIn,
     zoomOut,
     fitView,

@@ -8,6 +8,8 @@ import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 
 import type { CanvasNode, DataType, NodeType } from '@/types/canvas'
+import type { JobStatus } from '@/types/job'
+import NodeRunProgress from '../NodeRunProgress.vue'
 import {
   DATA_TYPE_COLORS,
   NODE_TYPE_COLORS,
@@ -24,13 +26,21 @@ const props = defineProps<{
   outputs?: [string, DataType][]
   /** 是否允许在标题栏显示运行按钮（group 节点不显示） */
   runnable?: boolean
+  /** M3：运行进度状态（可选） */
+  progress?: {
+    status: JobStatus
+    progress: number
+    stage: string
+    error: string | null
+    running: boolean
+  }
 }>()
 
 const emit = defineEmits<{
   run: [node: CanvasNode]
   duplicate: [node: CanvasNode]
   remove: [node: CanvasNode]
-  removeEdge: [edgeId: string]
+  cancelRun: []
 }>()
 
 const nodeType = computed(() => props.node.node_type as NodeType)
@@ -105,6 +115,14 @@ const outputPorts = computed(() => props.outputs ?? [])
     <!-- 主体插槽 -->
     <div class="node-body">
       <slot />
+      <NodeRunProgress
+        v-if="progress && (progress.running || progress.status === 'failed')"
+        :status="progress.status"
+        :progress="progress.progress"
+        :stage="progress.stage"
+        :error="progress.error"
+        @cancel="emit('cancelRun')"
+      />
     </div>
 
     <!-- 输出端口 -->
