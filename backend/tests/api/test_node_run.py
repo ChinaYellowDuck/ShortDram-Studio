@@ -128,12 +128,37 @@ class TestRunNode:
         response = client.post(f"{PROJECTS}/{project_id}/nodes/ghost/run", json={"wait": True})
         assert response.status_code == 404
 
-    def test_run_video_node_rejected(self, client: TestClient) -> None:
+    def test_run_video_node_now_supported(self, client: TestClient) -> None:
+        """M4 起视频节点可执行（NodeTake 写入 mp4）。"""
         project_id = make_project(client)
-        node = add_node(client, project_id, "video")
-        response = client.post(f"{PROJECTS}/{project_id}/nodes/{node['id']}/run", json={})
+        node = add_node(
+            client,
+            project_id,
+            "video",
+            config={"prompt": "雨夜街道推镜", "duration": 1, "aspect_ratio": "1:1"},
+        )
+        response = client.post(
+            f"{PROJECTS}/{project_id}/nodes/{node['id']}/run", json={"wait": True}
+        )
+        assert response.status_code == 202, response.text
+        assert response.json()["status"] == "success"
+
+        take = nodes_map(client, project_id)[node["id"]]["takes"][0]
+        assert take["media_type"] == "video"
+        assert take["file_url"].endswith(".mp4")
+        served = client.get(take["file_url"])
+        assert served.status_code == 200
+        assert served.content[4:12] == b"ftypisom"
+
+    def test_run_video_without_input_rejected(self, client: TestClient) -> None:
+        """既无提示词也无首帧图时应明确报错。"""
+        project_id = make_project(client)
+        node = add_node(client, project_id, "video", config={})
+        response = client.post(
+            f"{PROJECTS}/{project_id}/nodes/{node['id']}/run", json={"wait": True}
+        )
         assert response.status_code == 422
-        assert "M4" in response.json()["message"]
+        assert "缺少输入" in response.json()["message"]
 
     def test_run_group_node_rejected(self, client: TestClient) -> None:
         project_id = make_project(client)
@@ -215,13 +240,14 @@ class TestRunDownstream:
         assert response.status_code == 422
         assert "没有可执行的下游" in response.json()["message"]
 
-    def test_skips_unsupported_video_node(self, client: TestClient) -> None:
+    def test_includes_video_node_in_downstream(self, client: TestClient) -> None:
+        """M4 起 video 也是可执行节点，应被纳入拓扑集合。"""
         project_id = make_project(client)
         text = add_node(client, project_id, "text", config={"text": "上游"})
         image = add_node(
             client, project_id, "image", config={"prompt": "x", "width": 32, "height": 32}
         )
-        video = add_node(client, project_id, "video")
+        video = add_node(client, project_id, "video", config={"duration": 1})
         connect(client, project_id, text, "text_out", image, "prompt_in")
         connect(client, project_id, image, "image_out", video, "first_frame")
 
@@ -230,9 +256,11 @@ class TestRunDownstream:
             json={"wait": True},
         ).json()
         assert job["status"] == "success"
-        # video 不可执行，应被排除在拓扑集合外
-        assert job["result"]["total"] == 2
-        assert video["id"] not in job["result"]["order"]
+        assert job["result"]["total"] == 3
+        assert video["id"] in job["result"]["order"]
+        # 拓扑序：图片先于视频
+        order = job["result"]["order"]
+        assert order.index(image["id"]) < order.index(video["id"])
 
     def test_node_status_becomes_success(self, client: TestClient) -> None:
         project_id = make_project(client)

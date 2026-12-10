@@ -69,7 +69,7 @@ class NodeRunService:
         executor = get_executor(node.node_type, self.db)
         if executor is None:
             raise ValidationError(
-                f"{node.node_type} 类型节点暂不支持执行（VideoExecutor 将在 M4 交付）",
+                f"{node.node_type} 类型节点不支持执行",
                 details={
                     "node_type": node.node_type,
                     "supported": list(supported_node_types()),
@@ -78,6 +78,11 @@ class NodeRunService:
         if node.node_type == "group":
             raise ValidationError("分组容器不支持执行，请运行组内节点")
         return executor
+
+    @staticmethod
+    def supported_types() -> tuple[str, ...]:
+        """当前支持执行的节点类型（供 Copilot / 前端提示）。"""
+        return tuple(supported_node_types())
 
     # ================================================================ 局部重算
     def run_downstream(

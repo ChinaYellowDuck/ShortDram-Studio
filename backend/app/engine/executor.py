@@ -209,19 +209,21 @@ from app.engine.executors.audio_executor import AudioExecutor  # noqa: E402
 from app.engine.executors.image_executor import ImageExecutor  # noqa: E402
 from app.engine.executors.script_executor import ScriptExecutor  # noqa: E402
 from app.engine.executors.text_executor import TextExecutor  # noqa: E402
+from app.engine.executors.video_executor import VideoExecutor  # noqa: E402
 
 EXECUTOR_CLASSES: dict[str, type[NodeExecutor]] = {
     TextExecutor.node_type: TextExecutor,
     ImageExecutor.node_type: ImageExecutor,
     AudioExecutor.node_type: AudioExecutor,
     ScriptExecutor.node_type: ScriptExecutor,
+    VideoExecutor.node_type: VideoExecutor,
 }
 
 
 def get_executor(
     node_type: str, db: Session, registry: ProviderRegistry | None = None
 ) -> NodeExecutor | None:
-    """按节点类型返回执行器；video/group 暂未支持（M4 补 VideoExecutor）。"""
+    """按节点类型返回执行器；group 为容器，不参与执行。"""
     executor_cls = EXECUTOR_CLASSES.get(node_type)
     if executor_cls is None:
         return None
@@ -241,6 +243,7 @@ __all__ = [
     "ProgressReport",
     "ScriptExecutor",
     "TextExecutor",
+    "VideoExecutor",
     "get_executor",
     "supported_node_types",
 ]

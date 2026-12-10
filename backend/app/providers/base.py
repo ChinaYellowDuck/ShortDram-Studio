@@ -228,6 +228,8 @@ class VideoProvider(BaseProvider):
         duration_ms: int = 5000,
         width: int = 720,
         height: int = 1280,
+        camera: str = "推镜",
+        storage: Any = None,
     ) -> VideoResult:
         """图生视频 / 首尾帧生视频。"""
 

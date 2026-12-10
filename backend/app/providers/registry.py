@@ -19,10 +19,12 @@ from app.providers.base import (
     ImageProvider,
     ProviderUnavailableError,
     TextProvider,
+    VideoProvider,
 )
 from app.providers.image import build_image_provider
 from app.providers.llm import build_llm_provider
 from app.providers.mock import MockAudioProvider, MockImageProvider, MockTextProvider
+from app.providers.video import build_video_provider
 from app.services.provider_config_service import ProviderConfigService
 from app.services.storage_service import StorageService, get_storage_service
 from app.utils.logger import logger
@@ -99,6 +101,16 @@ class ProviderRegistry:
             return MockAudioProvider(storage=self.storage, **kwargs)
         kwargs = _config_kwargs(config)
         return build_audio_provider(config.provider, storage=self.storage, **kwargs)
+
+    # ------------------------------------------------------------ 视频
+    def video_provider(self, config: ProviderConfig | None = None) -> VideoProvider:
+        """解析视频供应商（未配置时回退 mock → FFmpeg Ken Burns）。"""
+        config = config if config is not None else self.resolve_config("video")
+        kwargs = _config_kwargs(config)
+        provider_name = "mock" if config is None else config.provider
+        return build_video_provider(
+            provider_name, storage=self.storage, **kwargs
+        )
 
     # ------------------------------------------------------------ 校验
     def assert_ready(self, category: str) -> None:

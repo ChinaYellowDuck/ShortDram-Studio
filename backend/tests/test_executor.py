@@ -79,7 +79,8 @@ def takes_of(db_session, node_id: str) -> list[NodeTake]:  # noqa: ANN001
 
 class TestExecutorRegistry:
     def test_supported_types(self) -> None:
-        assert set(supported_node_types()) == {"text", "image", "audio", "script"}
+        """M4 起 video 也纳入可执行类型（五大节点除 group 外全部支持）。"""
+        assert set(supported_node_types()) == {"text", "image", "audio", "script", "video"}
 
     def test_get_executor_returns_correct_class(self, db_session) -> None:  # noqa: ANN001
         assert isinstance(get_executor("text", db_session), TextExecutor)
@@ -87,8 +88,10 @@ class TestExecutorRegistry:
         assert isinstance(get_executor("audio", db_session), AudioExecutor)
         assert isinstance(get_executor("script", db_session), ScriptExecutor)
 
-    def test_video_not_supported_yet(self, db_session) -> None:  # noqa: ANN001
-        assert get_executor("video", db_session) is None
+    def test_video_supported_since_m4(self, db_session) -> None:  # noqa: ANN001
+        from app.engine.executors.video_executor import VideoExecutor
+
+        assert isinstance(get_executor("video", db_session), VideoExecutor)
 
     def test_group_not_supported(self, db_session) -> None:  # noqa: ANN001
         assert get_executor("group", db_session) is None

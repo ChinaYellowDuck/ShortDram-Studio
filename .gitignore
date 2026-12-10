@@ -86,6 +86,8 @@ pip-build-tracker-*/
 pip-metadata-*/
 pip-unpack-*/
 pytest-of-*/
+kenburns_*/
+mockvideo_*/
 
 # Docker
 docker-compose.override.yml
