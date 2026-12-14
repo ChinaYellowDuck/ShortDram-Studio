@@ -118,17 +118,26 @@ class AssetInstantiationService:
             self.db.flush()
 
             take: NodeTake | None = None
-            if asset.file_url:
+            media_url = asset.file_url
+            media_thumb = asset.thumbnail_url
+
+            # 纯文字资产（无文件）也要开箱可见：按锚点/名称生成一张占位图，
+            # 否则「放入画布」后节点是空白，用户会以为功能坏了。
+            if not media_url and node_type == "image":
+                media_url = self._generate_placeholder(node, prompt)
+
+            if media_url:
                 take = NodeTake(
                     node_id=node.id,
                     media_type=node_type,
-                    file_url=asset.file_url,
-                    thumbnail_url=asset.thumbnail_url,
+                    file_url=media_url,
+                    thumbnail_url=media_thumb,
                     meta={
                         "source": "asset",
                         "asset_id": asset.id,
                         "asset_type": asset.asset_type,
                         "visual_anchor": asset.visual_anchor,
+                        "generated_placeholder": not bool(asset.file_url),
                     },
                     is_selected=True,
                 )
@@ -138,12 +147,12 @@ class AssetInstantiationService:
 
                 output_key = "audio_url" if node_type == "audio" else "image_url"
                 node.output = {
-                    output_key: asset.file_url,
+                    output_key: media_url,
                     "take_id": take.id,
                     "asset_id": asset.id,
                 }
             else:
-                # 没有文件（纯文字设定类资产）时仍标记成功，等待后续生成
+                # 音频类无文件资产：标记成功但等待后续 TTS 生成
                 node.output = {"asset_id": asset.id, "pending_generation": True}
 
             self.db.flush()
@@ -152,6 +161,38 @@ class AssetInstantiationService:
         if take is not None:
             self.db.refresh(take)
         return AssetInstanceResult(node=node, take=take)
+
+    # ---------------------------------------------------------------- 占位图
+    @staticmethod
+    def _generate_placeholder(node: CanvasNode, prompt: str) -> str | None:
+        """为无文件的图片类资产生成占位图并落盘，返回 `/media/...` URL。
+
+        生成失败时返回 None（节点仍创建成功，只是没有缩略图），
+        不让存储问题阻断资产入画布这一核心动作。
+        """
+        try:
+            from app.providers.media import make_png_bytes  # noqa: PLC0415
+            from app.services.storage_service import (  # noqa: PLC0415
+                get_storage_service,
+            )
+
+            storage = get_storage_service()
+            width = int(node.width or 300)
+            height = int(node.height or 320)
+            data = make_png_bytes(
+                width, height, seed_text=prompt or node.title or "asset"
+            )
+            _, url = storage.save_bytes(
+                data,
+                f"asset_{node.id[:8]}.png",
+                category=f"assets/placeholders/{node.project_id}",
+            )
+            return url
+        except Exception:  # noqa: BLE001  —— 占位图失败不应阻断实例化
+            from app.utils.logger import logger  # noqa: PLC0415
+
+            logger.warning("资产占位图生成失败，节点将无缩略图：{}", node.title)
+            return None
 
     # ---------------------------------------------------------------- 资产摘要
     def asset_summary(self, project_id: str, *, limit: int = 30) -> list[dict[str, Any]]:

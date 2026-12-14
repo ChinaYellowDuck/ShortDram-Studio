@@ -149,15 +149,36 @@ class TestCreateFromAsset:
         assert result.node.position_y == -45.0
         assert result.node.title == "自定义标题"
 
-    def test_asset_without_file_still_succeeds(
+    def test_asset_without_file_generates_placeholder_image(
         self, instantiator, assets, project_id
     ) -> None:  # noqa: ANN001
+        """纯文字图片资产也应开箱可见：自动生成占位图作为初始 Take。"""
         asset = assets.create_asset(
             {
                 "project_id": project_id,
                 "asset_type": "character",
                 "name": "纯文字设定",
                 "visual_anchor": "银发少年",
+            }
+        )
+        result = instantiator.create_from_asset(project_id, asset.id)
+        assert result.node.status == "success"
+        assert result.take is not None, "应生成占位图 Take，让节点开箱可见"
+        assert result.take.file_url is not None
+        assert result.take.meta["generated_placeholder"] is True
+        assert result.node.selected_take_id == result.take.id
+        assert "image_url" in result.node.output
+
+    def test_audio_asset_without_file_has_no_take(
+        self, instantiator, assets, project_id
+    ) -> None:  # noqa: ANN001
+        """音频无文件时无法生成占位音，保持 pending 语义。"""
+        asset = assets.create_asset(
+            {
+                "project_id": project_id,
+                "asset_type": "audio",
+                "name": "纯文字旁白",
+                "visual_anchor": "低沉男声",
             }
         )
         result = instantiator.create_from_asset(project_id, asset.id)
