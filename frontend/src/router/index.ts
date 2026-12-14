@@ -22,6 +22,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '模型配置' },
   },
   {
+    path: '/assets',
+    name: 'assets',
+    component: () => import('@/views/AssetsView.vue'),
+    meta: { title: '资产库' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: '/',
   },

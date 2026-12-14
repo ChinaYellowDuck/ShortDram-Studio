@@ -49,6 +49,8 @@ export const assetsApi = {
       assetType?: string | null
       name?: string | null
       description?: string | null
+      /** v1.1：上传时一并保存视觉锚点 */
+      visualAnchor?: string | null
     } = {},
     onProgress?: (percent: number) => void,
   ): Promise<AssetUploadResponse> {
@@ -58,6 +60,7 @@ export const assetsApi = {
     if (options.assetType) form.append('asset_type', options.assetType)
     if (options.name) form.append('name', options.name)
     if (options.description) form.append('description', options.description)
+    if (options.visualAnchor) form.append('visual_anchor', options.visualAnchor)
 
     const { data } = await http.post<AssetUploadResponse>('/assets/upload', form, {
       headers: { 'Content-Type': 'multipart/form-data' },

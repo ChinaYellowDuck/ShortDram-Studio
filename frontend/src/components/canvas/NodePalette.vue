@@ -3,11 +3,12 @@
 import type { NodeType } from '@/types/canvas'
 import { NODE_TYPE_LABELS } from '@/types/canvas'
 
-defineProps<{ compact?: boolean }>()
+defineProps<{ compact?: boolean; assetsOpen?: boolean }>()
 
 const emit = defineEmits<{
   add: [type: NodeType]
   group: []
+  toggleAssets: []
 }>()
 
 interface PaletteItem {
@@ -50,6 +51,20 @@ const palette: PaletteItem[] = [
     >
       <span class="palette-icon">⊞</span>
       <span class="palette-label">分组</span>
+    </button>
+
+    <span class="palette-divider" />
+
+    <!-- v1.1：资产库抽屉开关 -->
+    <button
+      class="palette-btn is-assets"
+      :class="{ 'is-active': assetsOpen }"
+      type="button"
+      title="打开 / 收起资产库"
+      @click="emit('toggleAssets')"
+    >
+      <span class="palette-icon">◫</span>
+      <span class="palette-label">资产</span>
     </button>
   </aside>
 </template>
@@ -102,8 +117,19 @@ const palette: PaletteItem[] = [
 
 .palette-divider {
   width: 24px;
+  height: 1px;
   margin: var(--sd-space-2) 0;
   background-color: var(--sd-border-default);
-  height: 1px;
+}
+
+/* v1.1：资产库入口高亮态 */
+.palette-btn.is-assets .palette-icon {
+  color: var(--sd-accent);
+}
+
+.palette-btn.is-assets.is-active {
+  color: var(--sd-text-primary);
+  background-color: var(--sd-accent-soft);
+  border-color: rgba(61, 219, 217, 0.45);
 }
 </style>

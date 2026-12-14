@@ -13,6 +13,7 @@ const backendVersion = ref('')
 
 const navItems = [
   { name: 'home', label: '项目大厅', path: '/' },
+  { name: 'assets', label: '资产库', path: '/assets' },
   { name: 'providers', label: '模型配置', path: '/providers' },
 ]
 

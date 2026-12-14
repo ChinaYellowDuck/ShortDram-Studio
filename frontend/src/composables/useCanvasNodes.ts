@@ -134,3 +134,29 @@ export async function moveNodesAction(
   if (!host.projectId || positions.length === 0) return
   await canvasApi.moveNodes(host.projectId, positions)
 }
+
+/** 从资产库实例化节点（v1.1：节点已就绪，无需再运行）。 */
+export async function createNodeFromAssetAction(
+  host: NodeHost,
+  assetId: string,
+  position: { x: number; y: number },
+  title?: string | null,
+): Promise<CanvasNode | null> {
+  if (!host.projectId) return null
+  host.record('从资产放入画布')
+  try {
+    const node = await canvasApi.createNodeFromAsset(host.projectId, {
+      asset_id: assetId,
+      position_x: Math.round(position.x),
+      position_y: Math.round(position.y),
+      title: title ?? null,
+    })
+    host.setNodes([...host.nodes, node])
+    host.setSelectedNodes([node.id])
+    host.clearSelectedEdges()
+    return node
+  } catch {
+    host.rollbackRecord()
+    return null
+  }
+}

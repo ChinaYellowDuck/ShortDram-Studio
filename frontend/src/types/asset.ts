@@ -36,6 +36,8 @@ export interface AssetUpdatePayload {
   visual_anchor?: string | null
   file_url?: string | null
   thumbnail_url?: string | null
+  /** v1.1：切换作用域（null = 全局复用，具体项目 ID = 该项目专属） */
+  project_id?: string | null
   extra?: Record<string, unknown>
 }
 

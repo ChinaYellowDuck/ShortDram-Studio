@@ -60,6 +60,13 @@ export interface DuplicatePayload {
   target_handle?: string | null
 }
 
+export interface CreateNodeFromAssetPayload {
+  asset_id: string
+  position_x?: number
+  position_y?: number
+  title?: string | null
+}
+
 const base = (projectId: string) => `/projects/${projectId}`
 
 export const canvasApi = {
@@ -110,10 +117,21 @@ export const canvasApi = {
     return data
   },
 
+  /** 从资产库实例化画布节点（v1.1：节点已就绪，自带选中 Take）。 */
+  async createNodeFromAsset(
+    projectId: string,
+    payload: CreateNodeFromAssetPayload,
+  ): Promise<CanvasNode> {
+    const { data } = await http.post<CanvasNode>(
+      `${base(projectId)}/canvas/nodes/from-asset`,
+      payload,
+    )
+    return data
+  },
+
   /** 删除节点。 */
   async deleteNode(projectId: string, nodeId: string): Promise<void> {
-    await http.delete(`${base(projectId)}/nodes/${nodeId}`)
-  },
+    await http.delete(`${base(projectId)}/nodes/${nodeId}`)  },
 
   /** 批量删除节点。 */
   async batchDeleteNodes(projectId: string, nodeIds: string[]): Promise<void> {

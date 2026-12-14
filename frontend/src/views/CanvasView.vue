@@ -3,8 +3,9 @@
  * 画布主工作区。
  *
  * 本视图只负责「页面骨架与组件编排」：
- * - CanvasTopBar：返回 / 撤销重做 / 模板库 / 抽屉开关
- * - NodePalette：左侧节点工具栏
+ * - CanvasTopBar：返回 / 撤销重做 / 模板库 / 导出 / 抽屉开关
+ * - NodePalette：左侧节点工具栏（含资产库开关）
+ * - AssetLibraryPanel：左侧可折叠资产抽屉（v1.1）
  * - InfiniteCanvas：Vue Flow 无限画布引擎
  * - PropertyDrawer：右侧属性 / Takes / AI 导演抽屉
  * - TemplateLibraryDialog：模板库
@@ -16,6 +17,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import templatesApi from '@/api/templates'
+import AssetLibraryPanel from '@/components/canvas/AssetLibraryPanel.vue'
 import CanvasTopBar from '@/components/canvas/CanvasTopBar.vue'
 import ExportDrawer from '@/components/canvas/ExportDrawer.vue'
 import InfiniteCanvas from '@/components/canvas/InfiniteCanvas.vue'
@@ -23,6 +25,7 @@ import NodePalette from '@/components/canvas/NodePalette.vue'
 import PropertyDrawer from '@/components/canvas/PropertyDrawer.vue'
 import TemplateLibraryDialog from '@/components/canvas/TemplateLibraryDialog.vue'
 import { useCanvasStore } from '@/stores/canvas'
+import type { Asset } from '@/types/asset'
 import type { NodeType } from '@/types/canvas'
 
 const props = defineProps<{ projectId: string }>()
@@ -31,8 +34,10 @@ const router = useRouter()
 const store = useCanvasStore()
 
 const drawerOpen = ref(true)
+const assetsOpen = ref(false)
 const loadError = ref<string | null>(null)
 const canvasRef = ref<InstanceType<typeof InfiniteCanvas> | null>(null)
+const assetPanelRef = ref<InstanceType<typeof AssetLibraryPanel> | null>(null)
 const templateDialogOpen = ref(false)
 const exportDrawerOpen = ref(false)
 
@@ -58,6 +63,18 @@ async function onPaletteGroup() {
   const group = await store.groupNodes(store.selectedNodeIds)
   if (group) ElMessage.success('已打组')
 }
+
+/** v1.1：把资产库条目放入画布（视口中心）。 */
+function onPlaceAsset(asset: Asset) {
+  void canvasRef.value?.placeAssetAtCenter(asset.id, asset.name)
+}
+
+/** 资产面板刷新（放置成功后同步刷新，保证两侧一致）。 */
+function refreshAssetPanel() {
+  void assetPanelRef.value?.refresh()
+}
+
+defineExpose({ refreshAssetPanel })
 
 /** 把当前分组（优先）或整张画布保存为模板。 */
 async function saveAsTemplate() {
@@ -146,7 +163,22 @@ onMounted(async () => {
     />
 
     <div class="canvas-body">
-      <NodePalette @add="onPaletteAdd" @group="onPaletteGroup" />
+      <NodePalette
+        :assets-open="assetsOpen"
+        @add="onPaletteAdd"
+        @group="onPaletteGroup"
+        @toggle-assets="assetsOpen = !assetsOpen"
+      />
+
+      <Transition name="asset-panel">
+        <AssetLibraryPanel
+          v-if="assetsOpen"
+          ref="assetPanelRef"
+          :project-id="store.projectId ?? props.projectId"
+          @place="onPlaceAsset"
+          @close="assetsOpen = false"
+        />
+      </Transition>
 
       <section class="canvas-stage">
         <div v-if="loadError" class="stage-message">
@@ -310,5 +342,17 @@ onMounted(async () => {
 .drawer-leave-to {
   opacity: 0;
   transform: translateX(16px);
+}
+
+/* v1.1：资产抽屉从左侧滑入 */
+.asset-panel-enter-active,
+.asset-panel-leave-active {
+  transition: all var(--sd-duration-base) var(--sd-ease);
+}
+
+.asset-panel-enter-from,
+.asset-panel-leave-to {
+  opacity: 0;
+  transform: translateX(-16px);
 }
 </style>

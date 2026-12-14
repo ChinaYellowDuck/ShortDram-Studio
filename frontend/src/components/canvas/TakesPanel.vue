@@ -4,12 +4,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { computed } from 'vue'
 
 import { assetsApi } from '@/api/assets'
+import { useAssetsStore } from '@/stores/assets'
 import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode, NodeTake } from '@/types/canvas'
 
 const props = defineProps<{ node: CanvasNode }>()
 
 const store = useCanvasStore()
+const assetsStore = useAssetsStore()
 
 const takes = computed<NodeTake[]>(() => props.node.takes ?? [])
 
@@ -41,11 +43,15 @@ async function collectAsAsset(take: NodeTake) {
       asset_type: defaultAssetType(take.media_type),
       name: `${props.node.title || '节点'} · ${take.media_type}`,
       description: take.content_text?.slice(0, 200) ?? null,
+      // v1.1：把节点自身的视觉锚点带入资产，保证后续复用一致
+      visual_anchor: (props.node.config?.visual_anchor as string | undefined) ?? null,
       file_url: take.file_url,
       thumbnail_url: take.thumbnail_url,
       extra: { source_node_id: props.node.id, source_take_id: take.id },
     })
     ElMessage.success('已收录为项目资产')
+    // v1.1：联动刷新画布左侧资产库，新收录的资产立即可见
+    void assetsStore.fetchAssets(store.projectId ?? undefined).catch(() => undefined)
   } catch {
     // 拦截器已提示
   }

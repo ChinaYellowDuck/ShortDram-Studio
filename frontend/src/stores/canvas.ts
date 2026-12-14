@@ -24,6 +24,7 @@ import { useDebouncedTask } from '@/composables/useDebouncedTask'
 import { cloneGraph, toViewport, type CanvasGraphState } from '@/composables/canvasGraph'
 import {
   createNodeAction,
+  createNodeFromAssetAction,
   deleteNodesAction,
   duplicateNodeAction,
   updateNodeAction,
@@ -176,6 +177,13 @@ export const useCanvasStore = defineStore('canvas', () => {
 
   const deleteNodes = (nodeIds: string[]) => deleteNodesAction(nodeHost(), nodeIds)
   const duplicateNode = (nodeId: string) => duplicateNodeAction(nodeHost(), nodeId)
+
+  /** v1.1：把资产库条目放入画布（节点的初始 Take 已就绪）。 */
+  const addNodeFromAsset = (
+    assetId: string,
+    position: { x: number; y: number },
+    title?: string | null,
+  ) => createNodeFromAssetAction(nodeHost(), assetId, position, title)
 
   /** 拖拽中只改本地坐标，不落库。 */
   function moveNodeLocally(nodeId: string, position: { x: number; y: number }) {
@@ -358,6 +366,7 @@ export const useCanvasStore = defineStore('canvas', () => {
     commitMoves,
     deleteNodes,
     duplicateNode,
+    addNodeFromAsset,
     // 连线
     connect,
     deleteEdges,

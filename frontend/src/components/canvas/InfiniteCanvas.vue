@@ -14,6 +14,7 @@ import '@vue-flow/minimap/dist/style.css'
 import { nextTick, onMounted, ref } from 'vue'
 
 import { PALETTE_ITEMS, useInfiniteCanvas } from '@/composables/useInfiniteCanvas'
+import { useAssetDrop } from '@/composables/useAssetDrop'
 
 import './infinite-canvas.css'
 
@@ -53,6 +54,11 @@ const {
   onViewportChange,
 } = useInfiniteCanvas(wrapper)
 
+/** v1.1：资产拖入画布的落位处理 */
+const { onDragOver, onDrop, placeAssetAtCenter } = useAssetDrop(wrapper, (pos) =>
+  flow.project(pos),
+)
+
 /** 小地图节点配色（深色） */
 function minimapNodeColor(): string {
   return '#1d222e'
@@ -64,11 +70,17 @@ onMounted(async () => {
   flow.setViewport({ x: v.x, y: v.y, zoom: v.zoom })
 })
 
-defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter })
+defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter, placeAssetAtCenter })
 </script>
 
 <template>
-  <div ref="wrapper" class="infinite-canvas" @contextmenu="openNodeMenu">
+  <div
+    ref="wrapper"
+    class="infinite-canvas"
+    @contextmenu="openNodeMenu"
+    @dragover="onDragOver"
+    @drop="onDrop"
+  >
     <VueFlow
       :nodes="flowNodes"
       :edges="flowEdges"
