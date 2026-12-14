@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from app.providers.base import TextProvider
 from app.providers.registry import ProviderRegistry
 from app.services.copilot_planner import MockPlanner
+from app.services.copilot_skill_defs import SKILL_BATCH_CREATE_NODES, SKILL_INSTANTIATE_ASSET
 from app.services.copilot_skills import (
-    SKILL_BATCH_CREATE_NODES,
     SKILL_INSPECT_BOARD,
     SKILL_SCHEMAS,
     CopilotSkillService,
@@ -44,9 +44,20 @@ PLANNER_SYSTEM_PROMPT = """你是 ShortDram Studio 的 AI 导演，负责把用�
 2. 除 ref_images 外，每个输入端口只能接一条边。
 3. 禁止成环。
 4. 布局：同一流程从左到右，列间距约 380px；并行分支上下错开约 220px。
+5. **资产复用优先**：inspect_board 返回的 `board.assets` 是项目已有（或全局）的
+   角色/场景/道具/音频资产。若其中已有合适的角色或场景，**必须**优先用
+   `instantiate_asset` 放入画布，而不是新建 image 节点重新生成——这样才能
+   保证同一角色跨镜头外观一致。只有资产库里没有可用角色时才新建。
+
+可用 Skill：
+- inspect_board：读取画布与资产摘要
+- instantiate_asset：{"asset_id", "position_x", "position_y", "title?"} 复用已有资产
+- batch_create_nodes / connect_nodes / run_nodes
 
 只输出 JSON，不要任何解释或 Markdown 代码块，格式：
 {"summary": "一句话说明", "skills": [
+  {"skill": "instantiate_asset", "arguments": {"asset_id": "<board.assets 里的 id>",
+   "position_x": 420, "position_y": 0}},
   {"skill": "batch_create_nodes", "arguments": {"nodes": [
     {"node_type": "text", "title": "...", "position_x": 0, "position_y": 0,
      "config": {"text": "..."}}]}},
@@ -55,7 +66,8 @@ PLANNER_SYSTEM_PROMPT = """你是 ShortDram Studio 的 AI 导演，负责把用�
      "target_node_id": "$1", "target_handle": "text_in"}]}}
 ]}
 
-节点 ID 无法预知，请用 "$0"、"$1" 指代本轮 batch_create_nodes 里第 N 个节点。"""  # noqa: E501
+节点 ID 无法预知，请用 "$0"、"$1" 按**本轮所有创建动作的先后顺序**指代节点
+（instantiate_asset 与 batch_create_nodes 创建的节点共用同一套索引）。"""  # noqa: E501
 
 
 # ================================================================ 计划解析
@@ -168,6 +180,12 @@ class CopilotService:
 
             if skill_name == SKILL_BATCH_CREATE_NODES:
                 created_node_ids.extend(result.get("node_ids", []))
+            elif skill_name == SKILL_INSTANTIATE_ASSET:
+                # v1.1：资产实例化的节点同样进入 $N 索引，
+                # 保证后续 connect_nodes 能引用到它
+                node_id = result.get("node_id") or result.get("id")
+                if node_id:
+                    created_node_ids.append(str(node_id))
             if result.get("errors"):
                 errors.extend(
                     {"step": step_index, "skill": skill_name, **item}

@@ -34,7 +34,14 @@ class TestCopilotApi:
         response = client.get(f"{PROJECTS}/{project_id}/copilot/skills")
         assert response.status_code == 200
         names = {skill["name"] for skill in response.json()["skills"]}
-        assert names == {"inspect_board", "batch_create_nodes", "connect_nodes", "run_nodes"}
+        # v1.1 起为 5 个标准 Skill（新增 instantiate_asset）
+        assert names == {
+            "inspect_board",
+            "batch_create_nodes",
+            "connect_nodes",
+            "run_nodes",
+            "instantiate_asset",
+        }
 
     def test_skills_have_parameters(self, client: TestClient) -> None:
         project_id = make_project(client)

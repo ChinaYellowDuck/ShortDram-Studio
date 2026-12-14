@@ -50,6 +50,19 @@ class CanvasNodeCreate(BaseModel):
     z_index: int = 0
 
 
+class CreateNodeFromAssetRequest(BaseModel):
+    """从资产库实例化画布节点（v1.1-1）。
+
+    节点会以 `status="success"` + 初始选中 Take 的形式创建，
+    下游执行器无需二次运行即可读取其参考图 / 音频。
+    """
+
+    asset_id: str = Field(min_length=1, description="资产 ID")
+    position_x: float = 0.0
+    position_y: float = 0.0
+    title: str | None = Field(default=None, max_length=200, description="默认取资产名称")
+
+
 class CanvasNodeUpdate(BaseModel):
     """局部更新节点（仅传需要的字段）。"""
 

@@ -1,4 +1,4 @@
-"""Copilot Skill 集测试：目录、inspect_board、批量建点/连线、run_nodes。"""
+"""Copilot Skill 集测试：目录、inspect_board、批量建点/连线、run_nodes、资产实例化。"""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from app.services.copilot_skills import (
     SKILL_BATCH_CREATE_NODES,
     SKILL_CONNECT_NODES,
     SKILL_INSPECT_BOARD,
+    SKILL_INSTANTIATE_ASSET,
     SKILL_RUN_NODES,
     SKILL_SCHEMAS,
     CopilotSkillService,
@@ -27,13 +28,21 @@ def skills(db_session) -> CopilotSkillService:  # noqa: ANN001
 
 
 class TestSkillCatalog:
-    def test_all_four_skills_registered(self) -> None:
+    def test_all_five_skills_registered(self) -> None:
+        """v1.1 起新增 instantiate_asset，共 5 个标准 Skill。"""
         assert set(ALL_SKILLS) == {
             SKILL_INSPECT_BOARD,
             SKILL_BATCH_CREATE_NODES,
             SKILL_CONNECT_NODES,
             SKILL_RUN_NODES,
+            SKILL_INSTANTIATE_ASSET,
         }
+
+    def test_instantiate_asset_schema(self) -> None:
+        schema = SKILL_SCHEMAS[SKILL_INSTANTIATE_ASSET]
+        assert schema["name"] == SKILL_INSTANTIATE_ASSET
+        assert "asset_id" in schema["parameters"]["properties"]
+        assert schema["parameters"]["required"] == ["asset_id"]
 
     def test_schemas_have_descriptions_and_params(self) -> None:
         for name, schema in SKILL_SCHEMAS.items():

@@ -17,6 +17,7 @@ from app.schemas.canvas import (
     CanvasNodeRead,
     CanvasNodeUpdate,
     CanvasSnapshot,
+    CreateNodeFromAssetRequest,
     GroupCreateRequest,
     GroupUngroupRequest,
     NodeBatchDeleteRequest,
@@ -25,6 +26,7 @@ from app.schemas.canvas import (
 )
 from app.schemas.common import MessageResponse
 from app.schemas.project import ProjectRead, Viewport
+from app.services.asset_instantiation_service import AssetInstantiationService
 from app.services.canvas_service import CanvasService
 from app.services.project_service import ProjectService
 
@@ -65,6 +67,32 @@ def create_node(
 ) -> CanvasNodeRead:
     node = CanvasService(db).create_node(project_id, payload.model_dump())
     return _node_read(node)
+
+
+@router.post(
+    "/canvas/nodes/from-asset",
+    response_model=CanvasNodeRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="从资产库实例化画布节点（已就绪，含初始 Take）",
+)
+def create_node_from_asset(
+    project_id: str,
+    payload: CreateNodeFromAssetRequest,
+    db: Session = Depends(get_session),
+) -> CanvasNodeRead:
+    """把资产直接落成 success 状态的画布节点。
+
+    节点自带选中的初始 Take，下游执行器与导出无需二次运行即可读取；
+    仅允许本项目资产或全局资产。
+    """
+    result = AssetInstantiationService(db).create_from_asset(
+        project_id,
+        payload.asset_id,
+        position_x=payload.position_x,
+        position_y=payload.position_y,
+        title=payload.title,
+    )
+    return _node_read(result.node)
 
 
 @router.patch("/nodes/{node_id}", response_model=CanvasNodeRead, summary="更新节点")

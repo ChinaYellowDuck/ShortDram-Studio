@@ -45,6 +45,9 @@ class VideoExecutor(NodeExecutor):
         upstream = self.upstream_text(node).strip()
         prompt = "\n".join(part for part in (upstream, own_prompt) if part).strip()
 
+        # v1.1：注入上游资产的视觉锚点，保证跨镜头角色一致性
+        prompt = self.apply_visual_anchors(prompt, self.upstream_visual_anchors(node))
+
         # 图像输入：首帧 / 尾帧 / 参考图
         first_frames = self.upstream_media_urls(node, "image")
         first_frame_url = self._handle_specific_url(node, "first_frame") or (

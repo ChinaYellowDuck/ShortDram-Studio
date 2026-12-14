@@ -130,6 +130,7 @@ class AssetService:
         asset_type: str | None = None,
         name: str | None = None,
         description: str | None = None,
+        visual_anchor: str | None = None,
     ) -> dict[str, Any]:
         """保存上传文件；若指定 `asset_type` 则同时创建资产记录。"""
         if project_id is not None:
@@ -147,6 +148,7 @@ class AssetService:
                     "asset_type": asset_type,
                     "name": name or safe_name,
                     "description": description,
+                    "visual_anchor": visual_anchor,
                     "file_url": url,
                     "extra": {"original_filename": safe_name, "size": len(content)},
                 }

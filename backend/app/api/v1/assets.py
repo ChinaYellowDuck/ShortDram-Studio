@@ -65,6 +65,9 @@ def upload_asset(
     asset_type: str | None = Form(default=None, description="填写则同时创建资产记录"),
     name: str | None = Form(default=None),
     description: str | None = Form(default=None),
+    visual_anchor: str | None = Form(
+        default=None, description="视觉锚点（跨镜头一致性描述），v1.1 新增"
+    ),
     db: Session = Depends(get_session),
     storage: StorageService = Depends(get_storage),
 ) -> AssetUploadResponse:
@@ -85,6 +88,7 @@ def upload_asset(
         asset_type=asset_type,
         name=name,
         description=description,
+        visual_anchor=visual_anchor,
     )
     asset = result.pop("asset", None)
     return AssetUploadResponse(

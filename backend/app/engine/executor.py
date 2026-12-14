@@ -88,6 +88,36 @@ class NodeExecutor:
                 urls.append(url)
         return urls
 
+    def upstream_visual_anchors(self, node: CanvasNode, data_type: str = "image") -> list[str]:
+        """收集上游节点的视觉锚点（v1.1：跨镜头角色/场景一致性）。
+
+        只取「确实提供该类媒体」的上游节点的 `config.visual_anchor`，
+        并按出现顺序去重，避免同一角色被多条边重复注入。
+        """
+        anchors: list[str] = []
+        seen: set[str] = set()
+        for edge in self._incoming(node):
+            if edge.data_type != data_type:
+                continue
+            source = self._node(edge.source_node_id)
+            if source is None:
+                continue
+            anchor = str((source.config or {}).get("visual_anchor") or "").strip()
+            if anchor and anchor not in seen:
+                seen.add(anchor)
+                anchors.append(anchor)
+        return anchors
+
+    def apply_visual_anchors(self, prompt: str, anchors: list[str]) -> str:
+        """把视觉锚点以【视觉锚点】区块附加到提示词末尾（已存在则不重复）。"""
+        if not anchors:
+            return prompt
+        anchor_block = "；".join(anchors)
+        if anchor_block in prompt:
+            return prompt
+        suffix = f"【视觉锚点】{anchor_block}"
+        return f"{prompt}\n\n{suffix}" if prompt else suffix
+
     def _node_text(self, node: CanvasNode, handle: str) -> str:
         """取上游节点要向下游传递的文本（优先采用选中 Take）。"""
         config = node.config or {}

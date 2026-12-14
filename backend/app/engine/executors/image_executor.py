@@ -35,6 +35,11 @@ class ImageExecutor(NodeExecutor):
 
         report(15, "聚合提示词与参考图")
         prompt = "\n".join(part for part in (upstream, own_prompt) if part)
+
+        # v1.1：上游引用了带视觉锚点的资产时，把锚点作为「角色/场景设定」注入，
+        # 保证同一角色的不同镜头出图一致（去重后追加，不覆盖原提示词）。
+        prompt = self.apply_visual_anchors(prompt, self.upstream_visual_anchors(node))
+
         if not prompt:
             raise ValidationError("图片节点缺少提示词：请填写 prompt 或连接上游文本节点")
 
