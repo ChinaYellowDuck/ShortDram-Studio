@@ -58,6 +58,9 @@ uploads/
 *.db-wal
 *.sqlite
 *.sqlite3
+# SQLite 临时目录（数据库层会自动创建）
+shortdram-sqlite/
+.sqlite-tmp/
 .ruff_cache/
 .claude/
 
