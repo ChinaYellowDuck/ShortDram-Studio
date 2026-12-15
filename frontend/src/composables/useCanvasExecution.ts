@@ -69,6 +69,22 @@ export async function expandScriptAction(
   }
 }
 
+/** 把文本节点提炼的人物/资产提示词铺成生图节点（v1.1-2）。 */
+export async function expandPromptsAction(
+  host: ExecutionHost,
+  nodeId: string,
+  options: { register_assets?: boolean } = {},
+): Promise<JobCreateResponse | null> {
+  if (!host.projectId) return null
+  try {
+    const job = await nodeRunApi.expandPrompts(host.projectId, nodeId, options)
+    await host.refreshCanvas()
+    return job
+  } catch {
+    return null
+  }
+}
+
 /** 把某个 Take 设为节点选中版本。 */
 export async function selectTakeAction(
   host: ExecutionHost,

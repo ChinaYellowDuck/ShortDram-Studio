@@ -15,6 +15,7 @@ import { nextTick, onMounted, ref } from 'vue'
 
 import { PALETTE_ITEMS, useInfiniteCanvas } from '@/composables/useInfiniteCanvas'
 import { useAssetDrop } from '@/composables/useAssetDrop'
+import type { CanvasNode } from '@/types/canvas'
 
 import './infinite-canvas.css'
 
@@ -44,6 +45,7 @@ const {
   handleUngroup,
   handleCollapse,
   handleExpandScript,
+  handleExpandPrompts,
   progressFor,
   cancelRun,
   handleSelectTake,
@@ -62,6 +64,11 @@ const { onDragOver, onDrop, placeAssetAtCenter } = useAssetDrop(wrapper, (pos) =
 /** 小地图节点配色（深色） */
 function minimapNodeColor(): string {
   return '#1d222e'
+}
+
+/** 文本节点「一键展开生图节点」事件（v1.1-2）。 */
+function onExpandPrompts(node: CanvasNode, registerAssets?: boolean) {
+  void handleExpandPrompts(node, registerAssets ?? false)
 }
 
 onMounted(async () => {
@@ -115,6 +122,7 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter, placeAs
           :progress="progressFor(data.node.id)"
           @cancel-run="cancelRun(data.node.id)"
           @duplicate="handleDuplicate"
+          @expand-prompts="onExpandPrompts"
           @remove="handleRemoveNode"
           @run="handleRunNode"
         />

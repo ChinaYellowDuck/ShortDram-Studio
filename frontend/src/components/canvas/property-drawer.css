@@ -1,0 +1,115 @@
+.property-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--sd-bg-panel);
+}
+
+.drawer-tabs {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--sd-border-subtle);
+}
+
+.drawer-tab {
+  flex: 1;
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--sd-text-tertiary);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  transition: all var(--sd-duration-fast) var(--sd-ease);
+}
+
+.drawer-tab:hover {
+  color: var(--sd-text-secondary);
+}
+
+.drawer-tab.is-active {
+  color: var(--sd-text-primary);
+  border-bottom-color: var(--sd-primary);
+}
+
+.drawer-content {
+  flex: 1;
+  padding: var(--sd-space-4);
+  overflow-y: auto;
+}
+
+.node-identity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: var(--sd-space-3);
+  margin-bottom: var(--sd-space-3);
+  border-bottom: 1px solid var(--sd-border-subtle);
+}
+
+.type-tag,
+.status-tag {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: var(--sd-radius-full);
+}
+
+.status-tag {
+  color: var(--sd-text-tertiary);
+  background-color: var(--sd-bg-elevated);
+}
+
+.field {
+  display: block;
+  margin-bottom: var(--sd-space-3);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--sd-text-tertiary);
+}
+
+.node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--sd-space-3);
+  margin-top: var(--sd-space-3);
+  border-top: 1px solid var(--sd-border-subtle);
+}
+
+.run-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--sd-space-3);
+  margin-top: var(--sd-space-3);
+  border-top: 1px solid var(--sd-border-subtle);
+}
+
+.run-sub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  padding: var(--sd-space-8) 0;
+  font-size: 12px;
+  color: var(--sd-text-disabled);
+}
+
+.empty-icon {
+  font-size: 26px;
+  color: var(--sd-border-strong);
+}
+
+.empty-hint {
+  font-size: 11px;
+}

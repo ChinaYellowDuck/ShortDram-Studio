@@ -7,7 +7,9 @@ import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode } from '@/types/canvas'
 import { NODE_TYPE_LABELS, NODE_TYPE_COLORS } from '@/types/canvas'
 import CopilotPanel from './CopilotPanel.vue'
+import ScriptNodeProps from './ScriptNodeProps.vue'
 import TakesPanel from './TakesPanel.vue'
+import TextNodeProps from './TextNodeProps.vue'
 
 const store = useCanvasStore()
 const activeTab = ref<'properties' | 'copilot'>('properties')
@@ -19,6 +21,7 @@ const {
   runSelectedNode,
   runSelectedDownstream,
   expandSelectedScript,
+  expandSelectedPrompts,
   cancelSelectedRun,
 } = useDrawerExecution(node)
 
@@ -86,6 +89,18 @@ const typeLabel = computed(() =>
   node.value ? NODE_TYPE_LABELS[node.value.node_type] : '',
 )
 
+/** v1.1-2：子面板 patch 写回 config（浅合并，不丢已有字段）。 */
+async function patchConfig(changes: Record<string, unknown>) {
+  if (!node.value) return
+  const next = { ...(node.value.config ?? {}), ...changes }
+  await commit({ config: next })
+}
+
+/** v1.1-2：提示词展开，可同时创建资产库草稿。 */
+function onExpandPrompts(register: boolean) {
+  void expandSelectedPrompts(register)
+}
+
 const statusLabels: Record<string, string> = {
   idle: '待运行',
   running: '运行中',
@@ -144,6 +159,23 @@ const statusLabels: Record<string, string> = {
               @blur="saveConfig"
             />
           </label>
+
+          <!-- 文本节点执行模式 / 小说导入 / 展开提示词（v1.1-2） -->
+          <TextNodeProps
+            v-if="node.node_type === 'text'"
+            :config="node.config ?? {}"
+            :running="runState.running"
+            @patch="patchConfig"
+            @expand-prompts="onExpandPrompts"
+          />
+
+          <!-- 脚本节点 shot_count / style（v1.1-2） -->
+          <ScriptNodeProps
+            v-if="node.node_type === 'script'"
+            :config="node.config ?? {}"
+            :running="runState.running"
+            @patch="patchConfig"
+          />
 
           <!-- 图片 / 视频 Prompt -->
           <label v-if="node.node_type === 'image' || node.node_type === 'video'" class="field">
@@ -258,131 +290,4 @@ const statusLabels: Record<string, string> = {
   </div>
 </template>
 
-<style scoped>
-.property-drawer {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: var(--sd-bg-panel);
-}
-
-.drawer-tabs {
-  display: flex;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--sd-border-subtle);
-}
-
-.drawer-tab {
-  flex: 1;
-  padding: 10px 0;
-  font-size: 12px;
-  color: var(--sd-text-tertiary);
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  transition: all var(--sd-duration-fast) var(--sd-ease);
-}
-
-.drawer-tab:hover {
-  color: var(--sd-text-secondary);
-}
-
-.drawer-tab.is-active {
-  color: var(--sd-text-primary);
-  border-bottom-color: var(--sd-primary);
-}
-
-.drawer-content {
-  flex: 1;
-  padding: var(--sd-space-4);
-  overflow-y: auto;
-}
-
-.node-identity {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding-bottom: var(--sd-space-3);
-  margin-bottom: var(--sd-space-3);
-  border-bottom: 1px solid var(--sd-border-subtle);
-}
-
-.type-tag,
-.status-tag {
-  padding: 2px 8px;
-  font-size: 11px;
-  border-radius: var(--sd-radius-full);
-}
-
-.status-tag {
-  color: var(--sd-text-tertiary);
-  background-color: var(--sd-bg-elevated);
-}
-
-.field {
-  display: block;
-  margin-bottom: var(--sd-space-3);
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
-  color: var(--sd-text-tertiary);
-}
-
-.node-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: var(--sd-space-3);
-  margin-top: var(--sd-space-3);
-  border-top: 1px solid var(--sd-border-subtle);
-}
-
-.run-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: var(--sd-space-3);
-  margin-top: var(--sd-space-3);
-  border-top: 1px solid var(--sd-border-subtle);
-}
-
-.run-sub-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  padding: var(--sd-space-8) 0;
-  font-size: 12px;
-  color: var(--sd-text-disabled);
-}
-
-.empty-icon {
-  font-size: 26px;
-  color: var(--sd-border-strong);
-}
-
-.empty-hint {
-  font-size: 11px;
-}
-
-.copilot-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.copilot-desc {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--sd-text-secondary);
-}</style>
+<style scoped src="./property-drawer.css"></style>

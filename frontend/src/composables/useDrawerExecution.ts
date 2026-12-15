@@ -7,6 +7,7 @@ import { ElMessage } from 'element-plus'
 import { computed, type Ref } from 'vue'
 
 import { useJobPolling } from '@/composables/useJobPolling'
+import { useAssetsStore } from '@/stores/assets'
 import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode } from '@/types/canvas'
 
@@ -70,6 +71,28 @@ export function useDrawerExecution(node: Ref<CanvasNode | null>) {
     ElMessage.success(`已展开 ${shots} 个镜头`)
   }
 
+  async function expandSelectedPrompts(registerAssets = false) {
+    const current = node.value
+    if (!current) return
+    const job = await store.expandPrompts(current.id, { register_assets: registerAssets })
+    if (!job) return
+    if (job.status === 'failed') {
+      ElMessage.error(`一键展开失败：${job.error_message ?? '未知错误'}`)
+      return
+    }
+    await store.refreshCanvas()
+    const count = (job.result?.item_count as number | undefined) ?? 0
+    const registered = (job.result?.registered_assets as number | undefined) ?? 0
+    if (registerAssets && registered > 0) {
+      // 联动刷新资产库，画布左侧资产抽屉立即可见新草稿
+      const assetsStore = useAssetsStore()
+      await assetsStore.fetchAssets(store.projectId ?? undefined).catch(() => undefined)
+      ElMessage.success(`已展开 ${count} 个生图节点，并创建 ${registered} 个资产草稿`)
+    } else {
+      ElMessage.success(`已展开 ${count} 个生图节点`)
+    }
+  }
+
   async function cancelSelectedRun() {
     const current = node.value
     if (!current) return
@@ -82,6 +105,7 @@ export function useDrawerExecution(node: Ref<CanvasNode | null>) {
     runSelectedNode,
     runSelectedDownstream,
     expandSelectedScript,
+    expandSelectedPrompts,
     cancelSelectedRun,
   }
 }

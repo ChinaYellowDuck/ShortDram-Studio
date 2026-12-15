@@ -9,6 +9,10 @@ import { ElMessage } from 'element-plus'
 import { computed, nextTick, ref, watch } from 'vue'
 
 import { isConnectionAllowed } from '@/api/canvas'
+import {
+  handleExpandPrompts as expandPrompts,
+  handleExpandScript as expandScript,
+} from '@/composables/useCanvasExpand'
 import { useCanvasKeyboard } from '@/composables/useCanvasKeyboard'
 import { useJobPolling, type JobPollState } from '@/composables/useJobPolling'
 import { useCanvasStore } from '@/stores/canvas'
@@ -272,19 +276,6 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     await store.updateNode(node.id, { collapsed: !node.collapsed }, { record: false })
   }
 
-  /** 脚本分镜一键铺画布。 */
-  async function handleExpandScript(node: CanvasNode) {
-    const job = await store.expandScript(node.id, { create_video: true, create_audio: true })
-    if (!job) return
-    if (job.status === 'failed') {
-      ElMessage.error(`一键展开失败：${job.error_message ?? '未知错误'}`)
-      return
-    }
-    await store.refreshCanvas()
-    const shots = (job.result?.shot_count as number | undefined) ?? 0
-    ElMessage.success(`已展开 ${shots} 个镜头到画布`)
-  }
-
   // -------------------------------------------------------------- 视图控制
   function zoomIn() {
     flow.zoomIn({ duration: 160 })
@@ -386,7 +377,8 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
     handleRunDownstream,
     handleUngroup,
     handleCollapse,
-    handleExpandScript,
+    handleExpandScript: expandScript,
+    handleExpandPrompts: expandPrompts,
     progressFor,
     cancelRun,
     handleSelectTake,

@@ -2,6 +2,7 @@
 import http from './http'
 import type { PageResponse } from '@/types/common'
 import type {
+  ExpandPromptsOptions,
   ExpandScriptOptions,
   Job,
   JobCreateResponse,
@@ -51,6 +52,19 @@ export const nodeRunApi = {
         create_audio: options.create_audio ?? true,
         title_prefix: options.title_prefix ?? '镜头',
       },
+    )
+    return data
+  },
+
+  /** 把文本节点提炼的人物/资产提示词铺成 Image 节点（v1.1-2）。 */
+  async expandPrompts(
+    projectId: string,
+    nodeId: string,
+    options: ExpandPromptsOptions = {},
+  ): Promise<JobCreateResponse> {
+    const { data } = await http.post<JobCreateResponse>(
+      `/projects/${projectId}/canvas/nodes/${nodeId}/expand-prompts`,
+      { register_assets: options.register_assets ?? false },
     )
     return data
   },

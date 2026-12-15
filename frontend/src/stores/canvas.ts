@@ -15,6 +15,7 @@ import { computed, ref } from 'vue'
 import canvasApi, { type NodePosition } from '@/api/canvas'
 import {
   expandScriptAction,
+  expandPromptsAction,
   runDownstreamAction,
   runNodeAction,
   selectTakeAction,
@@ -322,6 +323,8 @@ export const useCanvasStore = defineStore('canvas', () => {
     nodeId: string,
     options: { create_video?: boolean; create_audio?: boolean; title_prefix?: string } = {},
   ) => expandScriptAction(executionHost(), nodeId, options)
+  const expandPrompts = (nodeId: string, options: { register_assets?: boolean } = {}) =>
+    expandPromptsAction(executionHost(), nodeId, options)
   const selectTake = (nodeId: string, takeId: string) =>
     selectTakeAction(executionHost(), nodeId, takeId)
 
@@ -383,6 +386,7 @@ export const useCanvasStore = defineStore('canvas', () => {
     runNode,
     runDownstream,
     expandScript,
+    expandPrompts,
     selectTake,
     applyNodes,
     refreshCanvas,
