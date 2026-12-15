@@ -301,13 +301,10 @@ class TestScriptExecutor:
         assert result["shot_count"] == 3
         assert len(result["shots"]) == 3
         for shot in result["shots"]:
+            # v1.1-2 起新增 characters / scene
             assert set(shot) == {
-                "shot_no",
-                "size",
-                "movement",
-                "visual",
-                "dialogue",
-                "duration_ms",
+                "shot_no", "size", "movement", "visual", "dialogue",
+                "duration_ms", "characters", "scene",
             }
 
     def test_shots_written_to_config_and_take(

@@ -61,17 +61,19 @@ def build_sample_graph(canvas: CanvasService, project_id: str) -> dict[str, str]
 
 
 class TestBuiltinTemplates:
-    def test_creates_two_builtin(self, service: WorkflowTemplateService) -> None:
+    def test_creates_three_builtin(self, service: WorkflowTemplateService) -> None:
         created = service.ensure_builtin_templates()
-        assert created == 2
+        assert created == len(BUILTIN_NAMES) == 3
         names = {t.name for t in service.list_templates()}
         assert set(BUILTIN_NAMES) <= names
+        assert "小说改编短剧全流程" in names
 
     def test_is_idempotent(self, service: WorkflowTemplateService) -> None:
         service.ensure_builtin_templates()
         again = service.ensure_builtin_templates()
         assert again == 0
-        assert len([t for t in service.list_templates() if t.is_builtin]) == 2
+        builtin_count = len([t for t in service.list_templates() if t.is_builtin])
+        assert builtin_count == 3
 
     def test_builtin_snapshots_are_valid(self) -> None:
         """内置模板的连线索引必须合法、端口兼容、且无环。"""
@@ -115,6 +117,7 @@ class TestBuiltinTemplates:
         nodes, edges = service.snapshot_counts(template)
         assert nodes == 10  # 文本 + 脚本 + 4×(图片+视频)
         assert edges == 9
+
 
 
 # ================================================================ 保存模板

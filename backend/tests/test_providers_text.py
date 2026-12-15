@@ -78,6 +78,7 @@ class TestMockTextProvider:
 
     def test_shot_to_dict_has_all_fields(self) -> None:
         shot = MockTextProvider().script("故事", shot_count=1).shots[0].to_dict()
+        # v1.1-2 起新增 characters / scene，用于分镜自动引用角色/场景定妆图
         assert set(shot) == {
             "shot_no",
             "size",
@@ -85,6 +86,8 @@ class TestMockTextProvider:
             "visual",
             "dialogue",
             "duration_ms",
+            "characters",
+            "scene",
         }
 
     def test_empty_story_still_produces_shots(self) -> None:
