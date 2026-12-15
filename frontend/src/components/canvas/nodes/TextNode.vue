@@ -111,7 +111,7 @@ function onExpand() {
 .mode-badge.is-extract {
   color: var(--sd-accent);
   background-color: var(--sd-accent-soft);
-  border-color: rgba(61, 219, 217, 0.35);
+  border-color: var(--sd-accent-border);
 }
 
 .item-count {
@@ -168,14 +168,14 @@ function onExpand() {
   color: var(--sd-primary-hover);
   cursor: pointer;
   background-color: var(--sd-primary-soft);
-  border: 1px solid rgba(124, 92, 255, 0.4);
+  border: 1px solid var(--sd-primary-border);
   border-radius: var(--sd-radius-sm);
   transition: all var(--sd-duration-fast) var(--sd-ease);
 }
 
 .expand-btn:hover {
   color: var(--sd-text-primary);
-  background-color: rgba(124, 92, 255, 0.28);
+  background-color: var(--sd-primary-soft-strong);
 }
 
 .text-content {

@@ -1,6 +1,7 @@
 /** 全局基础样式与通用工具类。 */
 @import './tokens.css';
 @import './element-dark.css';
+@import './element-light.css';
 
 *,
 *::before,
@@ -56,7 +57,7 @@ button {
   font-family: inherit;
 }
 
-/* ---- 深色细滚动条 ---- */
+/* ---- 细滚动条（跟随主题）---- */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -67,12 +68,12 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--sd-scrollbar-thumb, rgba(255, 255, 255, 0.12));
   border-radius: var(--sd-radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--sd-scrollbar-thumb-hover, rgba(255, 255, 255, 0.22));
 }
 
 /* ---- 通用工具类 ---- */

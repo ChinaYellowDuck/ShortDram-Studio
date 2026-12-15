@@ -251,8 +251,8 @@ function onTemplateProjectCreated(projectId: string) {
 .home-view {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 12% -10%, rgba(124, 92, 255, 0.14), transparent 45%),
-    radial-gradient(circle at 88% 0%, rgba(61, 219, 217, 0.1), transparent 40%),
+    radial-gradient(circle at 12% -10%, var(--sd-hero-glow-primary), transparent 45%),
+    radial-gradient(circle at 88% 0%, var(--sd-hero-glow-accent), transparent 40%),
     var(--sd-bg-root);
 }
 

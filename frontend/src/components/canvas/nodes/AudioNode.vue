@@ -84,7 +84,7 @@ const durationLabel = computed(() => {
 
 .wave-bar {
   width: 3px;
-  background: linear-gradient(180deg, var(--sd-node-audio), rgba(251, 191, 36, 0.25));
+  background: linear-gradient(180deg, var(--sd-node-audio), var(--sd-audio-soft-strong));
   border-radius: var(--sd-radius-full);
   opacity: 0.75;
 }
@@ -113,6 +113,6 @@ const durationLabel = computed(() => {
 .chip.is-duration {
   font-family: var(--sd-font-mono);
   color: var(--sd-node-audio);
-  background-color: rgba(251, 191, 36, 0.12);
+  background-color: var(--sd-audio-soft);
 }
 </style>

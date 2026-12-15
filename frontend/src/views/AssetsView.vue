@@ -187,7 +187,7 @@ onMounted(async () => {
 .assets-view {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 12% -8%, rgba(61, 219, 217, 0.1), transparent 42%),
+    radial-gradient(circle at 12% -8%, var(--sd-hero-glow-accent), transparent 42%),
     var(--sd-bg-root);
 }
 
@@ -276,7 +276,7 @@ onMounted(async () => {
 .scope-btn.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
+  border-color: var(--sd-primary-border-md);
 }
 
 .type-row {
@@ -303,7 +303,7 @@ onMounted(async () => {
 .pill.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
+  border-color: var(--sd-primary-border-md);
 }
 
 .asset-grid {

@@ -129,8 +129,8 @@ function onKeydown(event: KeyboardEvent) {
 
 .project-card:hover,
 .project-card:focus-visible {
-  border-color: rgba(124, 92, 255, 0.45);
-  box-shadow: var(--sd-shadow-md), 0 0 0 1px rgba(124, 92, 255, 0.2);
+  border-color: var(--sd-primary-border-md);
+  box-shadow: var(--sd-shadow-md), 0 0 0 1px var(--sd-primary-ring);
   transform: translateY(-2px);
 }
 
@@ -153,8 +153,8 @@ function onKeydown(event: KeyboardEvent) {
   inset: 0;
   content: '';
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    linear-gradient(var(--sd-grid-pattern) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sd-grid-pattern) 1px, transparent 1px);
   background-size: 18px 18px;
   opacity: 0.7;
 }
@@ -166,8 +166,8 @@ function onKeydown(event: KeyboardEvent) {
   z-index: 1;
   padding: 2px 8px;
   font-size: 11px;
-  color: var(--sd-text-secondary);
-  background-color: rgba(7, 8, 12, 0.6);
+  color: var(--sd-badge-text);
+  background-color: var(--sd-badge-glass);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-full);
   backdrop-filter: blur(6px);
@@ -196,7 +196,7 @@ function onKeydown(event: KeyboardEvent) {
   height: 26px;
   color: var(--sd-text-secondary);
   cursor: pointer;
-  background-color: rgba(7, 8, 12, 0.72);
+  background-color: var(--sd-badge-glass);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-sm);
   backdrop-filter: blur(6px);
@@ -211,7 +211,7 @@ function onKeydown(event: KeyboardEvent) {
 
 .action-btn.is-danger:hover {
   color: var(--sd-danger);
-  border-color: rgba(248, 113, 113, 0.5);
+  border-color: var(--sd-danger-glow);
 }
 
 .body {

@@ -278,7 +278,7 @@ onMounted(async () => {
   max-width: 480px;
   padding: var(--sd-space-6);
   text-align: center;
-  background-color: rgba(18, 21, 29, 0.82);
+  background-color: var(--sd-surface-overlay);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-xl);
   box-shadow: var(--sd-shadow-lg);
@@ -327,7 +327,7 @@ onMounted(async () => {
   padding: 4px 10px;
   font-size: 11px;
   color: var(--sd-text-secondary);
-  background-color: rgba(18, 21, 29, 0.9);
+  background-color: var(--sd-surface-bar);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-full);
   pointer-events: none;

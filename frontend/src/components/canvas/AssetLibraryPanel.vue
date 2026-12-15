@@ -230,13 +230,13 @@ defineExpose({ refresh })
   color: var(--sd-primary-hover);
   cursor: pointer;
   background-color: var(--sd-primary-soft);
-  border: 1px solid rgba(124, 92, 255, 0.4);
+  border: 1px solid var(--sd-primary-border);
   border-radius: var(--sd-radius-sm);
 }
 
 .upload-btn:hover {
   color: var(--sd-text-primary);
-  background-color: rgba(124, 92, 255, 0.3);
+  background-color: var(--sd-primary-border-soft);
 }
 
 .pill-row {
@@ -264,7 +264,7 @@ defineExpose({ refresh })
 .pill.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
+  border-color: var(--sd-primary-border-md);
 }
 
 .scope-row {

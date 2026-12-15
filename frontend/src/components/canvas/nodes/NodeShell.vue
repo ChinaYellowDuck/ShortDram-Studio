@@ -9,10 +9,9 @@ import { Handle, Position } from '@vue-flow/core'
 
 import type { CanvasNode, DataType, NodeType } from '@/types/canvas'
 import type { JobStatus } from '@/types/job'
+import { themeTokenColors } from '@/composables/useThemeColors'
 import NodeRunProgress from '../NodeRunProgress.vue'
 import {
-  DATA_TYPE_COLORS,
-  NODE_TYPE_COLORS,
   NODE_TYPE_ICONS,
   STATUS_META,
 } from './nodeMeta'
@@ -44,10 +43,23 @@ const emit = defineEmits<{
 }>()
 
 const nodeType = computed(() => props.node.node_type as NodeType)
-const accent = computed(() => NODE_TYPE_COLORS[nodeType.value] ?? '#64748b')
+const colors = themeTokenColors()
+// 主题色取自 CSS 变量；若运行时尚未挂载样式，回退到静态令牌值
+const accent = computed(() => colors.value.nodes[nodeType.value] ?? 'var(--sd-node-group)')
 const icon = computed(() => NODE_TYPE_ICONS[nodeType.value] ?? '◻')
-const statusMeta = computed(() => STATUS_META[props.node.status] ?? STATUS_META.idle)
+const statusMeta = computed(() => {
+  const meta = STATUS_META[props.node.status] ?? STATUS_META.idle
+  return {
+    ...meta,
+    color: colors.value.status[props.node.status] ?? meta.color,
+  }
+})
 const isGroup = computed(() => props.node.node_type === 'group')
+
+/** 端口颜色跟随主题（DATA_TYPE_COLORS 仅作 SSR/初始兜底）。 */
+function portColor(dataType: DataType): string {
+  return colors.value.ports[dataType] ?? 'var(--sd-node-group)'
+}
 
 /** 端口垂直分布：让多个输入/输出均匀落在左右两侧。 */
 function offset(index: number, total: number): string {
@@ -74,8 +86,8 @@ const outputPorts = computed(() => props.outputs ?? [])
       :position="Position.Left"
       :style="{
         top: offset(index, inputPorts.length),
-        background: DATA_TYPE_COLORS[dataType],
-        borderColor: DATA_TYPE_COLORS[dataType],
+        background: portColor(dataType),
+        borderColor: portColor(dataType),
       }"
       class="port"
       :title="`${handleId} · ${dataType}`"
@@ -134,8 +146,8 @@ const outputPorts = computed(() => props.outputs ?? [])
       :position="Position.Right"
       :style="{
         top: offset(index, outputPorts.length),
-        background: DATA_TYPE_COLORS[dataType],
-        borderColor: DATA_TYPE_COLORS[dataType],
+        background: portColor(dataType),
+        borderColor: portColor(dataType),
       }"
       class="port"
       :title="`${handleId} · ${dataType}`"
@@ -169,7 +181,7 @@ const outputPorts = computed(() => props.outputs ?? [])
 }
 
 .studio-node.is-group {
-  background-color: rgba(23, 27, 37, 0.55);
+  background-color: var(--sd-group-surface);
   border-style: dashed;
   border-radius: var(--sd-radius-lg);
   backdrop-filter: blur(2px);

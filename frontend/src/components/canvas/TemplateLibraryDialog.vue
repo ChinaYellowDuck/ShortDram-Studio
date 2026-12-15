@@ -218,7 +218,7 @@ async function removeTemplate(template: TemplateSummary) {
 .category-tab.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
+  border-color: var(--sd-primary-border-md);
 }
 
 .template-grid {
@@ -256,7 +256,7 @@ async function removeTemplate(template: TemplateSummary) {
   font-size: 10px;
   color: var(--sd-accent);
   background-color: var(--sd-accent-soft);
-  border: 1px solid rgba(61, 219, 217, 0.28);
+  border: 1px solid var(--sd-accent-border-soft);
   border-radius: var(--sd-radius-full);
 }
 
@@ -286,7 +286,7 @@ async function removeTemplate(template: TemplateSummary) {
 
 .stat.category {
   color: var(--sd-node-script);
-  background-color: rgba(167, 139, 250, 0.12);
+  background-color: var(--sd-script-soft);
 }
 
 .card-actions {

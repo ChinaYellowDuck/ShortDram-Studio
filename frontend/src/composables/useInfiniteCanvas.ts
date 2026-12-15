@@ -15,6 +15,7 @@ import {
 } from '@/composables/useCanvasExpand'
 import { useCanvasKeyboard } from '@/composables/useCanvasKeyboard'
 import { useJobPolling, type JobPollState } from '@/composables/useJobPolling'
+import { themeTokenColors } from '@/composables/useThemeColors'
 import { useCanvasStore } from '@/stores/canvas'
 import type { CanvasNode, NodeType } from '@/types/canvas'
 
@@ -41,18 +42,11 @@ export const PALETTE_ITEMS: PaletteItem[] = [
   { type: 'script', label: '脚本', icon: '☰', hint: '分镜脚本枢纽' },
 ]
 
-const EDGE_COLORS: Record<string, string> = {
-  text: '#60a5fa',
-  image: '#34d399',
-  video: '#f472b6',
-  audio: '#fbbf24',
-  script: '#a78bfa',
-}
-
 export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
   const store = useCanvasStore()
   const flow = useVueFlow()
   const polling = useJobPolling()
+  const themeColors = themeTokenColors()
 
   // -------------------------------------------------------------- 快捷菜单
   const menuVisible = ref(false)
@@ -125,7 +119,8 @@ export function useInfiniteCanvas(wrapper: Ref<HTMLElement | null>) {
       animated: edge.data_type === 'video' || edge.data_type === 'audio',
       selected: store.selectedEdgeIds.includes(edge.id),
       style: {
-        stroke: EDGE_COLORS[edge.data_type] ?? '#64748b',
+        stroke: themeColors.value.ports[edge.data_type as keyof typeof themeColors.value.ports]
+          ?? themeColors.value.nodes.group,
         strokeWidth: 1.6,
       },
       markerEnd: 'url(#studio-arrow)',

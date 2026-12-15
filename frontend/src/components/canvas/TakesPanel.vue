@@ -200,7 +200,7 @@ function timeLabel(iso: string): string {
 
 .take-item.is-selected {
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.4);
+  border-color: var(--sd-primary-border);
 }
 
 .take-icon {

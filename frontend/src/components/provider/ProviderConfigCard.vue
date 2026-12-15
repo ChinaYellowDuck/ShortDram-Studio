@@ -84,8 +84,8 @@ const emit = defineEmits<{
 }
 
 .config-card.is-default {
-  border-color: rgba(124, 92, 255, 0.45);
-  box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.18);
+  border-color: var(--sd-primary-border-md);
+  box-shadow: 0 0 0 1px var(--sd-primary-ring);
 }
 
 .config-card.is-disabled {
@@ -121,13 +121,13 @@ const emit = defineEmits<{
   font-family: var(--sd-font-mono);
   color: var(--sd-accent);
   background-color: var(--sd-accent-soft);
-  border-color: rgba(61, 219, 217, 0.28);
+  border-color: var(--sd-accent-border-soft);
 }
 
 .default-badge {
   color: var(--sd-primary-hover);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.36);
+  border-color: var(--sd-primary-border-soft);
 }
 
 .disabled-badge {

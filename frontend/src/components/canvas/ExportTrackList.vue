@@ -142,7 +142,7 @@ function onDragStart(event: DragEvent, item: TrackItem) {
 
 .track-row.is-active {
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.4);
+  border-color: var(--sd-primary-border);
 }
 
 .handle {
@@ -173,11 +173,11 @@ function onDragStart(event: DragEvent, item: TrackItem) {
 }
 
 .thumb.is-video {
-  border: 1px solid rgba(244, 114, 182, 0.3);
+  border: 1px solid var(--sd-video-border-soft);
 }
 
 .thumb.is-audio {
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  border: 1px solid var(--sd-audio-border-soft);
 }
 
 .meta {

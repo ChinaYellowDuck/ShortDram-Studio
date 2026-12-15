@@ -174,7 +174,7 @@ onMounted(async () => {
 .providers-view {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 85% -5%, rgba(124, 92, 255, 0.12), transparent 42%),
+    radial-gradient(circle at 85% -5%, var(--sd-hero-glow-primary), transparent 42%),
     var(--sd-bg-root);
 }
 
@@ -248,7 +248,7 @@ onMounted(async () => {
 .category-tab.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.5);
+  border-color: var(--sd-primary-border-strong);
 }
 
 .tab-icon {

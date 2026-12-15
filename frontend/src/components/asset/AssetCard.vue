@@ -140,7 +140,7 @@ function onDragStart(event: DragEvent) {
 }
 
 .asset-card:hover {
-  border-color: rgba(124, 92, 255, 0.45);
+  border-color: var(--sd-primary-border-md);
   box-shadow: var(--sd-shadow-sm);
 }
 
@@ -178,15 +178,15 @@ function onDragStart(event: DragEvent) {
   left: 5px;
   padding: 1px 6px;
   font-size: 9px;
-  color: var(--sd-text-secondary);
-  background-color: rgba(7, 8, 12, 0.72);
+  color: var(--sd-badge-text);
+  background-color: var(--sd-badge-glass);
   border: 1px solid var(--sd-border-subtle);
   border-radius: var(--sd-radius-full);
 }
 
 .scope-badge.is-global {
-  color: var(--sd-accent);
-  border-color: rgba(61, 219, 217, 0.35);
+  color: var(--sd-badge-text);
+  border-color: var(--sd-accent-border);
 }
 
 .type-badge {
@@ -195,7 +195,7 @@ function onDragStart(event: DragEvent) {
   bottom: 5px;
   padding: 1px 6px;
   font-size: 9px;
-  background-color: rgba(7, 8, 12, 0.78);
+  background-color: var(--sd-badge-glass-strong);
   border: 1px solid currentColor;
   border-radius: var(--sd-radius-full);
 }
@@ -268,16 +268,16 @@ function onDragStart(event: DragEvent) {
   flex: 1;
   color: var(--sd-primary-hover);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.4);
+  border-color: var(--sd-primary-border);
 }
 
 .action-btn.is-primary:hover {
   color: var(--sd-text-primary);
-  background-color: rgba(124, 92, 255, 0.28);
+  background-color: var(--sd-primary-soft-strong);
 }
 
 .action-btn.is-danger:hover {
   color: var(--sd-danger);
-  border-color: rgba(248, 113, 113, 0.45);
+  border-color: var(--sd-danger-border-soft);
 }
 </style>

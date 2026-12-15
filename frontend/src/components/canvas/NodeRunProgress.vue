@@ -57,13 +57,13 @@ function statusClass(): string {
 }
 
 .run-progress.is-failed {
-  border-color: rgba(248, 113, 113, 0.4);
-  background-color: rgba(248, 113, 113, 0.08);
+  border-color: var(--sd-danger-border-soft);
+  background-color: var(--sd-danger-soft);
 }
 
 .run-progress.is-success {
-  border-color: rgba(52, 211, 153, 0.35);
-  background-color: rgba(52, 211, 153, 0.06);
+  border-color: var(--sd-success-border-soft);
+  background-color: var(--sd-success-soft);
 }
 
 .progress-head {

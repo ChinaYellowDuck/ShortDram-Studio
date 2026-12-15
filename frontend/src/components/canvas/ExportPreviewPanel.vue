@@ -86,7 +86,7 @@ const props = defineProps<{
   place-items: center;
   min-height: 160px;
   overflow: hidden;
-  background-color: #000;
+  background-color: var(--sd-video-poster-bg);
   border-radius: var(--sd-radius-sm);
 }
 
@@ -110,8 +110,8 @@ const props = defineProps<{
   align-items: center;
   justify-content: space-between;
   gap: var(--sd-space-3);
-  background-color: rgba(52, 211, 153, 0.08);
-  border-color: rgba(52, 211, 153, 0.35);
+  background-color: var(--sd-success-soft);
+  border-color: var(--sd-success-border-soft);
 }
 
 .download-info {

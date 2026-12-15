@@ -7,6 +7,36 @@
     <meta name="theme-color" content="#0b0d12" />
     <meta name="description" content="ShortDram Studio — 无限画布 AI 视频创作平台" />
     <title>ShortDram Studio</title>
+    <script>
+      // 防首屏闪烁（v1.1-3）：在 CSS/JS 加载前，按 localStorage('sd-theme') 与
+      // 系统 prefers-color-scheme 立即写入 html.dark / data-theme / theme-color。
+      // 必须与 src/stores/theme.ts 的判定规则保持一致。
+      (function () {
+        try {
+          var stored = localStorage.getItem('sd-theme');
+          var mode = stored === 'light' || stored === 'system' ? stored : 'dark';
+          var resolved = mode;
+          if (mode === 'system') {
+            var preferLight =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+            resolved = preferLight ? 'light' : 'dark';
+          }
+          var root = document.documentElement;
+          if (resolved === 'dark') root.classList.add('dark');
+          else root.classList.remove('dark');
+          root.setAttribute('data-theme', resolved);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (!meta) {
+            meta = document.createElement('meta');
+            meta.setAttribute('name', 'theme-color');
+            document.head.appendChild(meta);
+          }
+          meta.setAttribute('content', resolved === 'dark' ? '#0b0d12' : '#f4f6fa');
+        } catch (e) {
+          /* 忽略：保持默认深色 */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

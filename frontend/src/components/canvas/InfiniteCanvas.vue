@@ -15,6 +15,7 @@ import { nextTick, onMounted, ref } from 'vue'
 
 import { PALETTE_ITEMS, useInfiniteCanvas } from '@/composables/useInfiniteCanvas'
 import { useAssetDrop } from '@/composables/useAssetDrop'
+import { useThemeColor } from '@/composables/useThemeColors'
 import type { CanvasNode } from '@/types/canvas'
 
 import './infinite-canvas.css'
@@ -61,9 +62,16 @@ const { onDragOver, onDrop, placeAssetAtCenter } = useAssetDrop(wrapper, (pos) =
   flow.project(pos),
 )
 
-/** 小地图节点配色（深色） */
+/** 小地图节点配色（跟随主题） */
+const {
+  gridPattern,
+  minimapBg,
+  minimapMask,
+  minimapNode,
+} = useThemeColor()
+
 function minimapNodeColor(): string {
-  return '#1d222e'
+  return minimapNode.value
 }
 
 /** 文本节点「一键展开生图节点」事件（v1.1-2）。 */
@@ -105,10 +113,11 @@ defineExpose({ fitView, zoomIn, zoomOut, resetViewport, addNodeAtCenter, placeAs
       @selection-change="onSelectionChange"
       @viewport-change-end="onViewportChange"
     >
-      <Background :gap="20" :size="1" pattern-color="#ffffff0d" />
+      <Background :gap="20" :size="1" :pattern-color="gridPattern" />
       <MiniMap
         :node-color="minimapNodeColor"
-        mask-color="rgba(7, 8, 12, 0.72)"
+        :mask-color="minimapMask"
+        :style="{ backgroundColor: minimapBg }"
         pannable
         zoomable
         class="minimap"

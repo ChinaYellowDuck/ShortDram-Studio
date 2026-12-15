@@ -131,7 +131,7 @@ function adoptTake(take: NodeTake) {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background-color: #000;
+  background-color: var(--sd-video-poster-bg);
 }
 
 .preview-empty {
@@ -145,9 +145,9 @@ function adoptTake(take: NodeTake) {
   right: 5px;
   padding: 1px 6px;
   font-size: 9px;
-  color: var(--sd-warning);
-  background-color: rgba(7, 8, 12, 0.8);
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: var(--sd-badge-text);
+  background-color: var(--sd-badge-glass-strong);
+  border: 1px solid var(--sd-audio-border);
   border-radius: var(--sd-radius-full);
 }
 
@@ -169,7 +169,7 @@ function adoptTake(take: NodeTake) {
 
 .chip.is-model {
   color: var(--sd-node-video);
-  background-color: rgba(244, 114, 182, 0.12);
+  background-color: var(--sd-video-soft);
 }
 
 .takes-strip {
@@ -204,6 +204,6 @@ function adoptTake(take: NodeTake) {
 
 .take-chip.is-adopted {
   color: var(--sd-node-video);
-  background-color: rgba(244, 114, 182, 0.16);
+  background-color: var(--sd-video-soft-strong);
 }
 </style>

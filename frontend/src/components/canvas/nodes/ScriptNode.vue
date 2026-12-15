@@ -160,13 +160,13 @@ const storyIdea = computed(() => String(props.node.config?.story ?? props.node.c
   font-size: 11px;
   color: var(--sd-node-script);
   cursor: pointer;
-  background-color: rgba(167, 139, 250, 0.1);
-  border: 1px solid rgba(167, 139, 250, 0.28);
+  background-color: var(--sd-script-soft);
+  border: 1px solid var(--sd-script-border-soft);
   border-radius: var(--sd-radius-sm);
   transition: all var(--sd-duration-fast) var(--sd-ease);
 }
 
 .expand-btn:hover {
-  background-color: rgba(167, 139, 250, 0.2);
+  background-color: var(--sd-script-soft-strong);
 }
 </style>

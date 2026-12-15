@@ -268,7 +268,7 @@ function clearHistory() {
 
 .example-chip:hover {
   color: var(--sd-text-primary);
-  border-color: rgba(124, 92, 255, 0.4);
+  border-color: var(--sd-primary-border);
 }
 
 .message {
@@ -279,7 +279,7 @@ function clearHistory() {
 
 .message.is-user {
   background-color: var(--sd-primary-soft);
-  border: 1px solid rgba(124, 92, 255, 0.3);
+  border: 1px solid var(--sd-primary-border-soft);
 }
 
 .message.is-assistant {

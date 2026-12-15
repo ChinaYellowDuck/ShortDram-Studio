@@ -13,12 +13,12 @@
   height: 100%;
 }
 
-/* 深色小地图 */
+/* 小地图（跟随主题） */
 .minimap {
   right: 14px;
   bottom: 76px;
   overflow: hidden;
-  background-color: rgba(11, 13, 18, 0.9);
+  background-color: var(--sd-minimap-bg);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-md);
 }
@@ -112,7 +112,7 @@
   gap: var(--sd-space-3);
   align-items: center;
   padding: 6px 12px;
-  background-color: rgba(18, 21, 29, 0.94);
+  background-color: var(--sd-surface-glass);
   border: 1px solid var(--sd-border-default);
   border-radius: var(--sd-radius-full);
   box-shadow: var(--sd-shadow-md);

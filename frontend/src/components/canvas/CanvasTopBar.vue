@@ -2,6 +2,7 @@
 /** 画布顶部栏：返回、项目名、撤销/重做、抽屉开关。 */
 import { computed } from 'vue'
 
+import ThemeToggle from '@/components/common/ThemeToggle.vue'
 import { useCanvasStore } from '@/stores/canvas'
 
 const props = defineProps<{ drawerOpen: boolean }>()
@@ -60,6 +61,7 @@ const shortId = computed(() => store.projectId?.slice(0, 8) ?? '')
       >
         {{ props.drawerOpen ? '收起抽屉' : '展开抽屉' }}
       </button>
+      <ThemeToggle />
     </div>
   </header>
 </template>
@@ -144,17 +146,17 @@ const shortId = computed(() => store.projectId?.slice(0, 8) ?? '')
 .ghost-btn.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.35);
+  border-color: var(--sd-primary-border-soft);
 }
 
 .ghost-btn.is-primary {
   color: var(--sd-text-primary);
   background-color: var(--sd-primary-soft);
-  border-color: rgba(124, 92, 255, 0.4);
+  border-color: var(--sd-primary-border);
 }
 
 .ghost-btn.is-primary:hover {
-  background-color: rgba(124, 92, 255, 0.28);
+  background-color: var(--sd-primary-soft-strong);
   border-color: var(--sd-primary);
 }
 

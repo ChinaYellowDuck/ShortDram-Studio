@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { systemApi } from '@/api/system'
+import ThemeToggle from '@/components/common/ThemeToggle.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,8 +45,8 @@ onMounted(async () => {
         <svg viewBox="0 0 32 32" width="22" height="22">
           <defs>
             <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#7c5cff" />
-              <stop offset="100%" stop-color="#3ddbd9" />
+              <stop offset="0%" stop-color="var(--sd-primary)" />
+              <stop offset="100%" stop-color="var(--sd-accent)" />
             </linearGradient>
           </defs>
           <path
@@ -86,6 +87,7 @@ onMounted(async () => {
         </template>
         <template v-else>后端未连接</template>
       </span>
+      <ThemeToggle />
     </div>
   </header>
 </template>
@@ -100,7 +102,7 @@ onMounted(async () => {
   gap: var(--sd-space-6);
   height: var(--sd-topbar-height);
   padding: 0 var(--sd-space-6);
-  background-color: rgba(11, 13, 18, 0.86);
+  background-color: var(--sd-surface-topbar);
   border-bottom: 1px solid var(--sd-border-subtle);
   backdrop-filter: blur(12px);
 }
@@ -191,12 +193,12 @@ onMounted(async () => {
 
 .status-dot.is-online {
   background-color: var(--sd-success);
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+  box-shadow: 0 0 8px var(--sd-success-glow);
 }
 
 .status-dot.is-offline {
   background-color: var(--sd-danger);
-  box-shadow: 0 0 8px rgba(248, 113, 113, 0.5);
+  box-shadow: 0 0 8px var(--sd-danger-glow);
 }
 
 .status-version {

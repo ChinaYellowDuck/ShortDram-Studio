@@ -130,6 +130,6 @@ const palette: PaletteItem[] = [
 .palette-btn.is-assets.is-active {
   color: var(--sd-text-primary);
   background-color: var(--sd-accent-soft);
-  border-color: rgba(61, 219, 217, 0.45);
+  border-color: var(--sd-accent-border-strong);
 }
 </style>

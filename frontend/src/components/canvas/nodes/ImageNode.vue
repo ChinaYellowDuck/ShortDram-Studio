@@ -86,8 +86,8 @@ const takeCount = computed(() => (props.node.takes ?? []).length)
   bottom: 5px;
   padding: 1px 6px;
   font-size: 10px;
-  color: var(--sd-text-secondary);
-  background-color: rgba(7, 8, 12, 0.75);
+  color: var(--sd-badge-text);
+  background-color: var(--sd-badge-glass);
   border-radius: var(--sd-radius-full);
 }
 
