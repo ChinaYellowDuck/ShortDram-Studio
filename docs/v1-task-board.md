@@ -121,3 +121,8 @@
 - **设计方案**：详见 `docs/v1.1-novel-pipeline-spec.md`。
 - **目标**：扩展 `TextNode` 支持 `passthrough / novel_to_script / extract_characters / extract_assets`，新增 `expand-prompts` 一键铺画布生图节点（可选创建资产草稿）、增强 `expand-script` 自动按角色/场景名连线 `ref_images`、新增「小说改编短剧全流程」内置模板与前端 `.txt/.md` 小说导入。
 - **验收标准**：`ruff check` 0 告警、`pytest` 全绿、`npm run build` 0 错误、全仓库单文件 ≤ 400 行。
+
+### [x] v1.1-3：前端暗色 / 亮色主题切换
+- **目标**：全站（项目大厅、画布工作区、Vue Flow 网格/小地图/节点、资产库、模型配置页、Element Plus 弹窗与抽屉）支持 Dark / Light 无缝切换并持久化。
+- **交付物**：`stores/theme.ts`、`components/common/ThemeToggle.vue`（挂载至 `StudioTopBar` 与 `CanvasTopBar`）、`styles/tokens.css` 补齐 `[data-theme="light"]` 专业亮色令牌、`index.html` 防首屏闪烁初始化、Element Plus 暗/亮变量隔离、排查替换 Vue Flow 与节点组件中的硬编码暗色值。
+- **验收标准**：`cd frontend && npm run build` 0 错误；暗/亮切换无文字不可读、无白块/黑块残留、刷新保持上次主题；全仓库单文件 ≤ 400 行。
