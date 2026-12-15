@@ -13,7 +13,9 @@ export default defineConfig({
     },
   },
   server: {
-    host: '127.0.0.1',
+    // 默认监听所有网卡，便于局域网内用 http://<本机IP>:5190 访问；
+    // 如需仅本机访问，设置环境变量 VITE_HOST=127.0.0.1。
+    host: process.env.VITE_HOST ?? '0.0.0.0',
     port: 5173,
     strictPort: false,
     // Windows 下临时文件与编辑器残留会导致 watch 抖动/EBUSY，必须排除
