@@ -116,3 +116,8 @@
 - **设计方案**：详见 `docs/v1.1-asset-library-spec.md`。
 - **目标**：打通「上传/收录资产 → 画布左侧资产抽屉一键/拖拽入画布 → 下游连线复用视觉锚点 → AI 导演自动复用项目资产 → 全局资产库管理」。
 - **验收标准**：`ruff check` 0 告警、`pytest` 全绿、`npm run build` 0 错误、全仓库单文件 ≤ 400 行。
+
+### [x] v1.1-2：小说 → 剧本 → 分镜脚本 + 人物/资产提示词全链路
+- **设计方案**：详见 `docs/v1.1-novel-pipeline-spec.md`。
+- **目标**：扩展 `TextNode` 支持 `passthrough / novel_to_script / extract_characters / extract_assets`，新增 `expand-prompts` 一键铺画布生图节点（可选创建资产草稿）、增强 `expand-script` 自动按角色/场景名连线 `ref_images`、新增「小说改编短剧全流程」内置模板与前端 `.txt/.md` 小说导入。
+- **验收标准**：`ruff check` 0 告警、`pytest` 全绿、`npm run build` 0 错误、全仓库单文件 ≤ 400 行。
