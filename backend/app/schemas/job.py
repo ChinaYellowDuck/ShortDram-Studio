@@ -8,7 +8,9 @@ from typing import Any, Literal
 from app.schemas.common import ORMModel
 
 JobStatusLiteral = Literal["pending", "running", "success", "failed", "cancelled"]
-JobTypeLiteral = Literal["node_run", "node_run_downstream", "expand_script"]
+JobTypeLiteral = Literal[
+    "node_run", "node_run_downstream", "expand_script", "expand_prompts"
+]
 
 
 class JobRead(ORMModel):
@@ -53,6 +55,12 @@ class ExpandScriptRequest(ORMModel):
     create_video: bool = True
     create_audio: bool = True
     title_prefix: str = "镜头"
+
+
+class ExpandPromptsRequest(ORMModel):
+    """提示词一键展开入参（v1.1-2）。"""
+
+    register_assets: bool = False
 
 
 class NodeRunResult(ORMModel):

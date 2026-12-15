@@ -21,6 +21,7 @@ from app.engine.executor import (
     supported_node_types,
 )
 from app.models import CanvasEdge, CanvasNode
+from app.services.canvas_expand_service import CanvasExpandService
 from app.services.canvas_graph_service import EdgeService
 from app.services.canvas_service import CanvasService
 from app.services.exceptions import ValidationError
@@ -43,6 +44,7 @@ class NodeRunService:
         self.db = db
         self.canvas = canvas or CanvasService(db)
         self.edges = EdgeService(db)
+        self._expand = CanvasExpandService(db, self.canvas)
 
     # ================================================================ 单节点
     def run_node(
@@ -162,6 +164,21 @@ class NodeRunService:
         }
 
     # ================================================================ 脚本展开
+    def expand_prompts(
+        self,
+        project_id: str,
+        node_id: str,
+        *,
+        register_assets: bool = False,
+    ) -> dict[str, Any]:
+        """把文本节点的结构化提示词条目铺成一组 ImageNode（v1.1-2）。
+
+        `register_assets=True` 时同步创建资产库草稿并回写 `config.asset_id`。
+        """
+        return self._expand.expand_prompts(
+            project_id, node_id, register_assets=register_assets
+        )
+
     def expand_script(
         self,
         project_id: str,
@@ -227,6 +244,16 @@ class NodeRunService:
                     project_id, script_node.id, "shots_out", image_node.id, "prompt_in"
                 )
             )
+
+            # v1.1-2：按 shot.characters / shot.scene 自动匹配画布已有定妆/场景图，
+            # 拉线至本分镜首帧的 ref_images，保证角色跨镜头一致。
+            ref_edges = self._expand.auto_link_reference_images(
+                project_id,
+                scene_image_id=image_node.id,
+                shot=shot_data,
+                already_linked=set(),
+            )
+            created_edges.extend(ref_edges)
 
             if create_video:
                 video_node = self.canvas.create_node(

@@ -20,6 +20,7 @@ from app.services.unit_of_work import unit_of_work
 JOB_NODE_RUN = "node_run"
 JOB_NODE_RUN_DOWNSTREAM = "node_run_downstream"
 JOB_EXPAND_SCRIPT = "expand_script"
+JOB_EXPAND_PROMPTS = "expand_prompts"
 JOB_EXPORT = "export"
 
 #: Job 状态
@@ -36,6 +37,7 @@ VALID_JOB_TYPES: tuple[str, ...] = (
     JOB_NODE_RUN,
     JOB_NODE_RUN_DOWNSTREAM,
     JOB_EXPAND_SCRIPT,
+    JOB_EXPAND_PROMPTS,
     JOB_EXPORT,
 )
 
@@ -214,6 +216,7 @@ class JobService:
 
 
 __all__ = [
+    "JOB_EXPAND_PROMPTS",
     "JOB_EXPAND_SCRIPT",
     "JOB_EXPORT",
     "JOB_NODE_RUN",

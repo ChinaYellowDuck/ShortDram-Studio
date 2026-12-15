@@ -9,7 +9,11 @@ from __future__ import annotations
 from typing import Any
 
 #: 内置模板名（用于幂等写入与防删）
-BUILTIN_NAMES: tuple[str, ...] = ("角色三视图定妆流", "四镜头短剧分镜生视频流")
+BUILTIN_NAMES: tuple[str, ...] = (
+    "角色三视图定妆流",
+    "四镜头短剧分镜生视频流",
+    "小说改编短剧全流程",
+)
 
 
 def _character_sheet_snapshot() -> dict[str, Any]:
@@ -120,6 +124,97 @@ def _storyboard_snapshot() -> dict[str, Any]:
     return {"nodes": nodes, "edges": edges}
 
 
+def _novel_pipeline_snapshot() -> dict[str, Any]:
+    """小说改编短剧全流程（v1.1-2）：小说原文 → 剧本改编 → 人物/资产/分镜。
+
+    共 5 个节点、5 条连线：原文文本直出 → 剧本改编文本；
+    剧本改编并行喂给 人物提示词 / 资产提示词 / 分镜脚本 三个文本与脚本节点。
+    """
+    return {
+        "nodes": [
+            {
+                "node_type": "text",
+                "title": "小说原文",
+                "position_x": 0,
+                "position_y": 0,
+                "config": {
+                    "text": "林夏推开天台的门。顾言站在栏杆边，风把他的风衣吹得猎猎作响。"
+                    "“你终于来了。”他没有回头。",
+                    "action": "passthrough",
+                },
+            },
+            {
+                "node_type": "text",
+                "title": "剧本改编",
+                "position_x": 380,
+                "position_y": 0,
+                "config": {
+                    "text": "",
+                    "action": "novel_to_script",
+                    "style": "悬疑反转短剧",
+                    "episode_count": 1,
+                    "target_duration_sec": 90,
+                },
+            },
+            {
+                "node_type": "text",
+                "title": "人物提示词",
+                "position_x": 780,
+                "position_y": -260,
+                "config": {
+                    "text": "",
+                    "action": "extract_characters",
+                    "style": "悬疑反转短剧",
+                },
+            },
+            {
+                "node_type": "text",
+                "title": "资产提示词",
+                "position_x": 780,
+                "position_y": 120,
+                "config": {
+                    "text": "",
+                    "action": "extract_assets",
+                    "style": "悬疑反转短剧",
+                },
+            },
+            {
+                "node_type": "script",
+                "title": "分镜脚本",
+                "position_x": 780,
+                "position_y": 480,
+                "config": {"shot_count": 4, "style": "悬疑反转短剧"},
+            },
+        ],
+        "edges": [
+            {
+                "source_index": 0,
+                "source_handle": "text_out",
+                "target_index": 1,
+                "target_handle": "text_in",
+            },
+            {
+                "source_index": 1,
+                "source_handle": "text_out",
+                "target_index": 2,
+                "target_handle": "text_in",
+            },
+            {
+                "source_index": 1,
+                "source_handle": "text_out",
+                "target_index": 3,
+                "target_handle": "text_in",
+            },
+            {
+                "source_index": 1,
+                "source_handle": "text_out",
+                "target_index": 4,
+                "target_handle": "text_in",
+            },
+        ],
+    }
+
+
 BUILTIN_TEMPLATE_SPECS: tuple[dict[str, Any], ...] = (
     {
         "name": "角色三视图定妆流",
@@ -132,6 +227,15 @@ BUILTIN_TEMPLATE_SPECS: tuple[dict[str, Any], ...] = (
         "description": "故事梗概 → 脚本拆 4 镜 → 每镜首帧图 + 运镜视频，最小可用的短剧开场流水线。",
         "category": "storyboard",
         "graph_snapshot": _storyboard_snapshot(),
+    },
+    {
+        "name": "小说改编短剧全流程",
+        "description": (
+            "小说原文 → 短剧剧本 → 并行提炼人物提示词 / 资产提示词 / 分镜脚本，"
+            "5 节点 4 连线。"
+        ),
+        "category": "novel",
+        "graph_snapshot": _novel_pipeline_snapshot(),
     },
 )
 

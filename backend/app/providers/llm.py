@@ -21,6 +21,7 @@ from app.providers.base import (
     TextProvider,
     TextResult,
 )
+from app.providers.llm_novel import NovelCapabilityMixin
 from app.services.exceptions import UpstreamError
 
 DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
@@ -34,7 +35,9 @@ SCRIPT_SYSTEM_PROMPT = (
     "每个元素必须包含字段："
     '{"shot_no": 整数序号, "size": "景别(远景/全景/中景/近景/特写)", '
     '"movement": "运镜(固定/推镜/拉镜/摇镜/跟拍/环绕)", '
-    '"visual": "画面描述", "dialogue": "台词，可为空字符串", "duration_ms": 整数毫秒}'
+    '"visual": "画面描述", "dialogue": "台词，可为空字符串", "duration_ms": 整数毫秒, '
+    '"characters": ["本镜头出场人物名"], "scene": "本镜头场景名"}。'
+    "characters 只填已在故事中出现的人物名，scene 填一个场景短名（如：深夜天台）。"
 )
 
 
@@ -72,6 +75,12 @@ def _extract_json_array(text: str) -> list[dict[str, Any]]:
 def _shots_from_payloads(payloads: list[dict[str, Any]]) -> list[ShotSpec]:
     shots: list[ShotSpec] = []
     for index, item in enumerate(payloads):
+        raw_chars = item.get("characters")
+        characters = (
+            [str(c).strip() for c in raw_chars if str(c).strip()]
+            if isinstance(raw_chars, list)
+            else []
+        )
         shots.append(
             ShotSpec(
                 shot_no=int(item.get("shot_no") or index + 1),
@@ -80,6 +89,8 @@ def _shots_from_payloads(payloads: list[dict[str, Any]]) -> list[ShotSpec]:
                 visual=str(item.get("visual") or ""),
                 dialogue=str(item.get("dialogue") or ""),
                 duration_ms=int(item.get("duration_ms") or 3000),
+                characters=characters,
+                scene=str(item.get("scene") or "").strip(),
             )
         )
     return shots
@@ -97,10 +108,21 @@ def _raise_upstream(provider: str, response: httpx.Response) -> None:
 # ================================================================ OpenAI 兼容
 
 
-class OpenAICompatibleTextProvider(TextProvider):
+class OpenAICompatibleTextProvider(NovelCapabilityMixin, TextProvider):
     """OpenAI Chat Completions 兼容协议（OpenAI / DeepSeek / Qwen / MiniMax）。"""
 
     name = "openai"
+
+    def _ask(self, system: str, user: str) -> str:
+        """供 NovelCapabilityMixin 调用：单轮 system+user 对话。"""
+        return self._chat(
+            [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            temperature=0.5,
+            max_tokens=4096,
+        )
 
     def _endpoint(self) -> str:
         base = self.base_url or DEFAULT_OPENAI_BASE
@@ -198,10 +220,14 @@ class OpenAICompatibleTextProvider(TextProvider):
 # ================================================================ Anthropic
 
 
-class AnthropicTextProvider(TextProvider):
+class AnthropicTextProvider(NovelCapabilityMixin, TextProvider):
     """Anthropic Claude Messages API。"""
 
     name = "anthropic"
+
+    def _ask(self, system: str, user: str) -> str:
+        """供 NovelCapabilityMixin 调用：单轮 system+user 对话。"""
+        return self._messages(user, system, 4096, 0.5)
 
     def _endpoint(self) -> str:
         base = self.base_url or DEFAULT_ANTHROPIC_BASE

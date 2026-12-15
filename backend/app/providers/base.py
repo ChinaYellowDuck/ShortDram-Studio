@@ -12,7 +12,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from app.services.exceptions import UpstreamError
 
@@ -70,7 +70,12 @@ class VideoResult:
 
 @dataclass(slots=True)
 class ShotSpec:
-    """结构化分镜（ScriptExecutor 的输出单元）。"""
+    """结构化分镜（ScriptExecutor 的输出单元）。
+
+    v1.1-2 起新增 `characters` / `scene`，用于分镜首帧自动匹配画布上已有的
+    人物 / 场景定妆图并自动连线 `ref_images`；旧数据缺省为空列表 / 空字符串，
+    保证 `to_dict()` 向后兼容。
+    """
 
     shot_no: int
     size: str = "中景"
@@ -78,6 +83,8 @@ class ShotSpec:
     visual: str = ""
     dialogue: str = ""
     duration_ms: int = 3000
+    characters: list[str] = field(default_factory=list)
+    scene: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -87,7 +94,45 @@ class ShotSpec:
             "visual": self.visual,
             "dialogue": self.dialogue,
             "duration_ms": self.duration_ms,
+            "characters": list(self.characters),
+            "scene": self.scene,
         }
+
+
+@dataclass(slots=True)
+class PromptAssetSpec:
+    """从剧本/小说提炼出的一个提示词条目（人物或场景/道具）。
+
+    `asset_type` 取值与 `assets.asset_type` 对齐：
+    - `character`：人物定妆；`scene` / `prop`：场景与道具。
+    """
+
+    name: str
+    asset_type: str = "character"
+    description: str = ""
+    visual_anchor: str = ""
+    prompt: str = ""
+    tags: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "asset_type": self.asset_type,
+            "description": self.description,
+            "visual_anchor": self.visual_anchor,
+            "prompt": self.prompt,
+            "tags": list(self.tags),
+        }
+
+
+@dataclass(slots=True)
+class PromptExtractionResult:
+    """`extract_prompts` 的结果：结构化条目列表 + 可读摘要。"""
+
+    items: list[PromptAssetSpec] = field(default_factory=list)
+    summary: str = ""
+    model: str = ""
+    raw: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -181,6 +226,43 @@ class TextProvider(BaseProvider):
     ) -> ScriptResult:
         """把故事梗概拆解为结构化分镜。"""
 
+    def novel_to_script(
+        self,
+        novel: str,
+        *,
+        style: str = "悬疑反转短剧",
+        episode_count: int = 1,
+        target_duration_sec: int = 90,
+    ) -> TextResult:
+        """把小说原文改编为标准短剧剧本（场次头 / 人物 / 动作 / 对白 / 反转）。
+
+        默认实现回退到 `complete()`：具体供应商可覆盖为专用编剧提示词。
+        """
+        prompt = (
+            f"请把以下小说原文改编为 {episode_count} 集、每集约 "
+            f"{target_duration_sec} 秒的{style}短剧剧本。"
+            "要求：标准场次头（场景 / 时间 / 人物）、画面动作、对白、情绪与反转卡点。\n\n"
+            f"小说原文：\n{novel}"
+        )
+        return self.complete(
+            prompt,
+            system="你是一名资深短剧编剧，擅长把小说改编成节奏紧凑、反转有力的短剧剧本。",
+            max_tokens=4096,
+        )
+
+    def extract_prompts(
+        self,
+        script: str,
+        *,
+        kind: Literal["character", "asset"] = "character",
+        style: str = "",
+    ) -> PromptExtractionResult:
+        """从剧本/小说中提炼人物或资产提示词（结构化列表）。
+
+        默认实现返回空结果，由具体供应商（LLM / Mock）覆盖。
+        """
+        return PromptExtractionResult(items=[], summary="", model="", raw={"kind": kind})
+
 
 class ImageProvider(BaseProvider):
     """图片生成供应商。"""
@@ -240,6 +322,8 @@ __all__ = [
     "BaseProvider",
     "ImageProvider",
     "ImageResult",
+    "PromptAssetSpec",
+    "PromptExtractionResult",
     "ProviderNotSupportedError",
     "ProviderUnavailableError",
     "ScriptResult",

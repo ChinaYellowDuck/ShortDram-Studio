@@ -102,3 +102,6 @@ docker-compose.override.yml
 
 # Storybook
 storybook-static/
+
+# IDE 本地配置
+.openidea/

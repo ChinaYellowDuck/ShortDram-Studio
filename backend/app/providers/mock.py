@@ -17,12 +17,18 @@ from app.providers.base import (
     AudioResult,
     ImageProvider,
     ImageResult,
+    PromptExtractionResult,
     ScriptResult,
     ShotSpec,
     TextProvider,
     TextResult,
 )
 from app.providers.media import make_png_bytes, make_wav_bytes, wav_duration_ms
+from app.providers.mock_novel import (
+    mock_extract_prompts,
+    mock_novel_to_script,
+    mock_shot_narrative,
+)
 from app.services.storage_service import StorageService, get_storage_service
 from app.utils.logger import logger
 
@@ -110,6 +116,7 @@ class MockTextProvider(TextProvider):
             fragment = fragments[index % len(fragments)] if fragments else base
             visual = f"{size}·{move}：{_strip_prompt(fragment or base, 46)}"
             dialogue = "" if index % 3 == 2 else f"台词 {index + 1}：这一切早有预兆。"
+            characters, scene = mock_shot_narrative(story, index=index, shot_count=shot_count)
 
             shots.append(
                 ShotSpec(
@@ -119,6 +126,8 @@ class MockTextProvider(TextProvider):
                     visual=visual,
                     dialogue=dialogue,
                     duration_ms=rng.choice((2600, 3000, 3400)),
+                    characters=characters,
+                    scene=scene,
                 )
             )
 
@@ -131,6 +140,39 @@ class MockTextProvider(TextProvider):
             shots=shots,
             model=self.model_name or "mock-v1",
             raw={"provider": self.name, "shot_count": shot_count, "style": style},
+        )
+
+    def novel_to_script(
+        self,
+        novel: str,
+        *,
+        style: str = "悬疑反转短剧",
+        episode_count: int = 1,
+        target_duration_sec: int = 90,
+    ) -> TextResult:
+        """确定性「小说 → 短剧剧本」（v1.1-2）。"""
+        return mock_novel_to_script(
+            novel,
+            style=style,
+            episode_count=episode_count,
+            target_duration_sec=target_duration_sec,
+            model=self.model_name or "mock-v1",
+        )
+
+    def extract_prompts(  # type: ignore[override]
+        self,
+        script: str,
+        *,
+        kind: str = "character",
+        style: str = "",
+    ) -> PromptExtractionResult:
+        """确定性人物 / 资产提示词提炼（v1.1-2）。"""
+        normalized = "asset" if kind == "asset" else "character"
+        return mock_extract_prompts(
+            script,
+            kind=normalized,  # type: ignore[arg-type]
+            style=style,
+            model=self.model_name or "mock-v1",
         )
 
 

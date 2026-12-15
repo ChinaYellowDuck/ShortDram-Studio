@@ -16,6 +16,7 @@ from app.api.deps import get_session
 from app.config import settings
 from app.engine.runner import get_runner
 from app.schemas.job import (
+    ExpandPromptsRequest,
     ExpandScriptRequest,
     JobCreateResponse,
     JobRead,
@@ -24,6 +25,7 @@ from app.schemas.job import (
 )
 from app.services.exceptions import ConflictError
 from app.services.job_service import (
+    JOB_EXPAND_PROMPTS,
     JOB_EXPAND_SCRIPT,
     JOB_NODE_RUN,
     JOB_NODE_RUN_DOWNSTREAM,
@@ -222,6 +224,42 @@ def expand_script(
             "create_video": options.create_video,
             "create_audio": options.create_audio,
         },
+    )
+    job = JobService(db).mark_success(job.id, result)
+    return _job_response(job)
+
+
+# ---------------------------------------------------------------- 提示词展开
+
+
+@router.post(
+    "/canvas/nodes/{node_id}/expand-prompts",
+    response_model=JobCreateResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="把文本节点提炼的人物/资产提示词一键铺成 Image 节点（v1.1-2）",
+)
+def expand_prompts(
+    project_id: str,
+    node_id: str,
+    payload: ExpandPromptsRequest | None = None,
+    db: Session = Depends(get_session),
+) -> JobCreateResponse:
+    """把 `config.extracted_items` 铺成 ImageNode；可选同步创建资产库草稿。"""
+    options = payload or ExpandPromptsRequest()
+    service = NodeRunService(db)
+
+    result = service.expand_prompts(
+        project_id,
+        node_id,
+        register_assets=options.register_assets,
+    )
+    db.commit()
+
+    job = JobService(db).create_job(
+        project_id=project_id,
+        job_type=JOB_EXPAND_PROMPTS,
+        node_id=node_id,
+        payload={"register_assets": options.register_assets},
     )
     job = JobService(db).mark_success(job.id, result)
     return _job_response(job)
